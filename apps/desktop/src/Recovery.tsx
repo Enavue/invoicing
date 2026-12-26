@@ -79,7 +79,8 @@ export function Recovery({
       <h2>Backup & restore</h2>
       <p>
         Backups contain unencrypted business records. Keep a protected copy on
-        separate storage. Windows may sync Documents.
+        separate storage. On managed storage, Documents is a subfolder of
+        backups. Otherwise Windows may sync Documents.
       </p>
       <fieldset disabled={busy}>
         <form

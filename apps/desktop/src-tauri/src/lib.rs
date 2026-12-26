@@ -16,7 +16,16 @@ async fn entitlement(app: AppHandle, input: Value) -> money::Result<Value> {
 mod pdf;
 mod recovery;
 mod sales;
+mod storage;
 mod store;
+
+#[tauri::command]
+async fn save_export(app: AppHandle, input: Value) -> money::Result<Value> {
+    let root = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || storage::save_export(&root, input))
+        .await
+        .map_err(|_| "Export interrupted.")?
+}
 mod sync;
 #[tauri::command]
 async fn sync_workspace(app: AppHandle, input: Value) -> money::Result<Value> {
@@ -70,7 +79,7 @@ fn workspace(app: &AppHandle) -> Result<Database, &'static str> {
 fn data_dir(app: &AppHandle) -> money::Result<PathBuf> {
     let dir = match &app.state::<DataRoot>().0 {
         Some(path) => path.clone(),
-        None => app.path().app_local_data_dir().map_err(|_| "STORAGE")?,
+        None => storage::root()?,
     };
     Ok(dir)
 }
@@ -119,7 +128,7 @@ pub fn builder(data_root: Option<PathBuf>) -> tauri::Builder<tauri::Wry> {
         .manage(DataRoot(data_root))
         .setup(|app| {
             if app.state::<DataRoot>().0.is_none() {
-                recovery::start(app.path().app_local_data_dir()?);
+                recovery::start(storage::root().map_err(std::io::Error::other)?);
             }
             Ok(())
         })
@@ -136,6 +145,7 @@ pub fn builder(data_root: Option<PathBuf>) -> tauri::Builder<tauri::Wry> {
             backup,
             recovery,
             sync_workspace,
+            save_export,
             export_pdf
         ])
 }

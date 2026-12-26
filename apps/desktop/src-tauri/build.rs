@@ -15,6 +15,7 @@ fn main() {
             "recovery",
             "sync_workspace",
             "export_pdf",
+            "save_export",
         ]),
     ))
     .expect("Could not build desktop resources");

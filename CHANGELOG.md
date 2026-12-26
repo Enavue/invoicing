@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2 · Evaluation build
+
+- Share a configurable Windows storage folder between desktop and local browser clients.
+- Keep managed backups, calendar files, reports and desktop PDFs with the workspace. Stop startup if configured storage is unavailable.
+- Test managed exports, private path resolution and shared records.
+
 ## 0.7.1 · Evaluation build
 
 - Add an isolated, temporary business shared by the desktop and browser.

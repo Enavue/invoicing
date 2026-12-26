@@ -1,9 +1,16 @@
 import { chromium } from "playwright-core";
-import { writeFile, mkdir } from "node:fs/promises";
+import { writeFile, mkdir, copyFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import assert from "node:assert/strict";
 const url = process.env.ENAVUE_BROWSER_TEST;
 assert.ok(url?.startsWith("http://127.0.0.1:"));
+const managed = process.env.ENAVUE_MANAGED_TEST === "1";
+const root = process.env.ENAVUE_TEST_DIR;
+if (managed) {
+  await mkdir(join(root, "exports"));
+  await mkdir(join(root, "backups"));
+  await writeFile(join(root, ".enavue-data"), "1", { flag: "wx" });
+}
 const out = "target/browser-test";
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ channel: "msedge", headless: true });
@@ -17,6 +24,18 @@ const click = async (name) =>
   page.getByRole("button", { name, exact: true }).click();
 const field = (key) => page.locator('[name="' + key + '"]');
 page.on("dialog", (d) => d.accept());
+async function exported(button, ext, output) {
+  const event = page.waitForEvent(managed ? "dialog" : "download");
+  await click(button);
+  const result = await event;
+  if (managed) {
+    const path = result.message().replace(/^Saved to /, "");
+    assert.ok(path.startsWith(join(root, "exports", "Enavue-")), path);
+    assert.ok(path.endsWith("." + ext));
+    if (output) await copyFile(path, output);
+  } else if (output) await result.saveAs(output);
+  else assert.ok(result.suggestedFilename().endsWith("." + ext));
+}
 try {
   await page.goto(url);
   const code = process.env.ENAVUE_TEST_LICENSE;
@@ -114,9 +133,7 @@ try {
     await page.getByLabel("Reminder draft").inputValue(),
     /PKR 200.00/,
   );
-  const calendar = page.waitForEvent("download");
-  await click("Calendar file");
-  assert.equal((await calendar).suggestedFilename(), "payment-review.ics");
+  await exported("Calendar file", "ics");
   if (process.env.ENAVUE_ASSISTANT_TEST) {
     await click("Analyze invoices");
     await page.getByText(/Available · 1/).waitFor({ timeout: 60000 });
@@ -147,9 +164,7 @@ try {
     ["CSV", "csv"],
     ["Excel", "xlsx"],
   ]) {
-    const event = page.waitForEvent("download");
-    await click(button);
-    await (await event).saveAs(join(out, "collections." + ext));
+    await exported(button, ext, join(out, "collections." + ext));
   }
   await page.pdf({
     path: join(out, "collections.pdf"),
@@ -173,6 +188,12 @@ try {
   await page.getByRole("link", { name: "Settings", exact: true }).click();
   await click("Create backup");
   await page.getByText(/Backup verified/).waitFor();
+  if (managed)
+    assert.ok(
+      (await readdir(join(root, "backups"))).some((name) =>
+        name.endsWith(".sqlite3"),
+      ),
+    );
   console.log("Manual backup verified.");
   if (!code) {
     console.log("Starter workflow passed");
@@ -213,9 +234,7 @@ try {
       ["Export CSV", "csv"],
       ["Export Excel", "xlsx"],
     ]) {
-      const event = page.waitForEvent("download");
-      await click(button);
-      await (await event).saveAs(join(out, "items." + ext));
+      await exported(button, ext, join(out, "items." + ext));
     }
     await page.getByRole("link", { name: "Settings", exact: true }).click();
     await page.getByLabel("Saved backups").selectOption({ index: 1 });
@@ -269,9 +288,7 @@ try {
       await page.getByLabel("Report type").locator("option").count(),
       3,
     );
-    const download = page.waitForEvent("download");
-    await click("CSV");
-    await download;
+    await exported("CSV", "csv");
     console.log("License release and Starter export passed.");
   }
 } catch (error) {

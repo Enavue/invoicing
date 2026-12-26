@@ -1,10 +1,10 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-set "app=%~dp0Enavue Invoicing 0.7.1.exe"
-if not exist "%app%" set "app=%~dp0dist\Enavue Invoicing 0.7.1.exe"
+set "app=%~dp0Enavue Invoicing 0.7.2.exe"
+if not exist "%app%" set "app=%~dp0dist\Enavue Invoicing 0.7.2.exe"
 if not exist "%app%" (
-  echo Extract the complete Enavue 0.7.1 portable ZIP before launching.
+  echo Extract the complete Enavue 0.7.2 portable ZIP before launching.
   pause
   exit /b 1
 )

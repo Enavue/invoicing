@@ -125,6 +125,7 @@ fn dispatch(host: Host, call: Call) -> money::Result<Value> {
         "save_workspace" => Ok(json!(
             db()?.save(serde_json::from_value(args["input"].clone()).map_err(parse_error)?)?
         )),
+        "save_export" => crate::storage::save_export(&host.root, args["input"].clone()),
         "automation" => crate::assistant::run(&db()?, args["input"].clone()),
         "ledger" => db()?.ledger(),
         "post" => Ok(json!(db()?.post(args["request"].clone())?)),
@@ -176,9 +177,7 @@ pub(crate) fn demo_window(root: PathBuf) -> money::Result<()> {
     open::that(url).map_err(|_| "Unable to open the default browser.")
 }
 pub fn run() -> std::io::Result<()> {
-    let root = dirs::data_local_dir()
-        .ok_or_else(|| std::io::Error::other("Local application folder unavailable"))?
-        .join("com.enavue.invoicing");
+    let root = crate::storage::root().map_err(std::io::Error::other)?;
     tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build()?.block_on(async move{
         let listener=tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST,0)).await?;
         crate::recovery::start(root.clone());

@@ -78,6 +78,7 @@ async function api<T>(path: string, body?: unknown, retries = 0): Promise<T> {
     return result;
   }
 }
+import { saveFile } from "./files";
 export function CloudPanel({ profile }: { profile: Profile | null }) {
   const { online } = usePlan();
   const [history, record] = useState<
@@ -85,13 +86,10 @@ export function CloudPanel({ profile }: { profile: Profile | null }) {
   >([]);
   async function archive(id: string, version: number) {
     const data = await api("spaces/" + id + "/backup/" + version);
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
+    await saveFile(
       new Blob([JSON.stringify(data)], { type: "application/json" }),
+      "Enavue-" + id + "-v" + version + ".json",
     );
-    a.download = "Enavue-" + id + "-v" + version + ".json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   }
   const [mode, setMode] = useState<Mode>("login"),
     [email, setEmail] = useState(""),

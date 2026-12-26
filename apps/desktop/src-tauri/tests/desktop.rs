@@ -5,6 +5,7 @@ use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 fn main() {
     let Some(root) = env::var_os("ENAVUE_TEST_ROOT") else {
         let temp = tempfile::tempdir().unwrap();
+        std::fs::write(temp.path().join(".enavue-data"), "1").unwrap();
         for phase in ["create", "reopen"] {
             let status = Command::new(env::current_exe().unwrap())
                 .env("ENAVUE_TEST_ROOT", temp.path())
@@ -23,7 +24,7 @@ fn main() {
                 [], |row| row.get(0),
             ).unwrap();
             assert_eq!(count, 1);
-            let files = std::fs::read_dir(temp.path().join("Enavue"))
+            let files = std::fs::read_dir(temp.path().join("exports"))
                 .unwrap()
                 .collect::<Vec<_>>();
             assert_eq!(files.len(), 4);

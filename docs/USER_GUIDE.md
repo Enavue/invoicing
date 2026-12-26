@@ -1,8 +1,16 @@
-# Using Enavue Invoicing 0.7.1
+# Using Enavue Invoicing 0.7.2
 
 See [plans, device activation and offline access](LICENSING.md) for feature availability. Starter is the default.
 
 See [Cloud sync](CLOUD.md) for registration, membership, uploads and conflict review.
+
+## Shared local storage on Windows
+
+For a fresh profile in a private checkout on a fixed NTFS drive, close both clients and run `./infrastructure/configure-storage.ps1` from PowerShell. The script stops if existing storage is found. Preserve existing records separately before any manual migration. It restricts access to the Windows user, administrators and SYSTEM, writes a per-user path in `%LOCALAPPDATA%\com.enavue.invoicing.storage` and links the old local app folder to the new directory for compatibility.
+
+Both launchers use the checkout's `data` folder for the database and settings, `data/backups` for snapshots and downloaded cloud archives, and `data/exports` for spreadsheets, calendars and desktop PDF exports. The Documents backup option uses `data/backups/Documents`. Browser Print uses the system dialog. Select the export folder yourself when printing to PDF. Browser session data and optional cloud services stay separate.
+
+Keep this folder private. Git ignores it, so deleting the checkout or cleaning ignored files can destroy your records. Keep verified copies on a separate drive. If storage is unavailable, reconnect the drive before restarting. Use both launchers from the same Windows account.
 
 ## Try a temporary business
 
@@ -21,7 +29,7 @@ Each launch creates a different temporary folder. The app discards the folder af
 
 ## Open the same business in both windows
 
-Double-click Enavue Browser 0.7.1.exe or choose Open browser in the desktop app. Keep the console open while working. The launcher picks a fresh local address each time. Reopen the launcher if the session ends. Avoid bookmarking or sharing session links. Port 1420 is a development preview.
+Double-click Enavue Browser 0.7.2.exe or choose Open browser in the desktop app. Keep the console open while working. The launcher picks a fresh local address each time. Reopen the launcher if the session ends. Avoid bookmarking or sharing session links. Port 1420 is a development preview.
 
 Both windows use %LOCALAPPDATA%\com.enavue.invoicing\workspace.sqlite3 on this PC. Visible windows check for changes every four seconds and on focus. While editing, finish or cancel your changes to refresh. If another window saved first, review its changes before reapplying your edit. After a lost connection, check existing records before repeating a payment.
 
@@ -34,7 +42,7 @@ Use Closing status in Invoice summary, Receivables or Overdue for payment status
 ## Schedule and restore backups
 
 1. In Settings, select Local or Documents, optionally enter a subfolder and choose Off, Hourly, Daily or Weekly. Save backup preferences. Enabling a schedule takes a copy immediately. The timer checks every minute while the desktop app or browser launcher is running. Missed runs catch up once on launch.
-2. Create backup takes a manual snapshot of saved records. Check the verified path. Copies are retained until you remove them yourself. Protect the readable database, exports and backups. Documents may be synced by Windows. Keep a separate protected copy off this PC.
+2. Create backup takes a manual snapshot of saved records. Check the verified path. Copies are retained until you remove them yourself. Protect the readable database, exports and backups. On default storage, Documents may be synced by Windows. Keep a separate protected copy off this PC.
 3. Save edits and close other windows. To use an external snapshot, copy the original Enavue-*.sqlite3 file into the folder shown and refresh the list. Use only trusted Enavue backups. Choose a backup and select Validate backup. Review the business, document count and payment count.
 4. Restoring replaces the current records. Type RESTORE and select Restore workspace only if you intend to replace those records. Existing workspaces require the same business ID. Enavue takes a safety copy in the default Local folder before replacement. Keep the window open until the result appears, then reopen the workspace. If validation expires because records changed, review the latest records and validate again.
 5. To undo a restore, choose Local with no subfolder, save the location and validate the safety copy. Numbering remains above previously issued numbers on this PC. On a fresh installation use Recover a previous workspace before creating a new business. Only schema v2 snapshots are supported here. The backup plan stays on this device.
@@ -62,7 +70,7 @@ Select a CSV, review the count and first names, then confirm import. Each batch 
 - Export or print to deliver outside the app. Mark sent records the event locally. Record the customer's decision. Accept → Convert to invoice creates a single linked draft due in 30 days. Edit the draft to change dates. You can also start directly in Invoices.
 - Review before selecting Issue invoice. The number is allocated then. Issued contents cannot be edited. To correct a mistake reverse active payments with reasons, void with a reason, duplicate, edit and issue a replacement.
 - Record payment on an issued invoice. Enter the actual amount received, date, method and reference. This records money received outside the application. Open Payments to review receipts. Reverse payment retains the original and restores the outstanding amount.
-- On desktop, Export PDF saves to the Windows Documents folder under Enavue with a unique filename. The exact path appears after success. Print opens the system dialog. Protect these files like the database, particularly when Windows redirects Documents to a cloud folder.
+- Without managed storage, desktop Export PDF saves to the Windows Documents folder under Enavue with a unique filename. The exact path appears after success. Print opens the system dialog. Protect these files like the database, particularly when Windows redirects Documents to a cloud folder.
 
 If another window saves first, reopen the page and review the latest records before re-entering edits. A second window cannot silently overwrite an older revision.
 

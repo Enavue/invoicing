@@ -6,14 +6,18 @@ pub async fn export_pdf(window: tauri::WebviewWindow) -> Result<String> {
     use tauri::Manager;
     use webview2_com::{Microsoft::Web::WebView2::Win32::*, PrintToPdfCompletedHandler};
     use windows::core::{Interface, HSTRING};
-    let root = match &window.state::<crate::DataRoot>().0 {
-        Some(p) => p.clone(),
-        None => window
+    let root = crate::data_dir(window.app_handle())?;
+    let dir = if crate::storage::managed(&root) {
+        root.join("exports")
+    } else if window.state::<crate::DataRoot>().0.is_some() {
+        root.join("Enavue")
+    } else {
+        window
             .path()
             .document_dir()
-            .map_err(|_| "Documents folder unavailable.")?,
+            .map_err(|_| "Documents folder unavailable.")?
+            .join("Enavue")
     };
-    let dir = root.join("Enavue");
     std::fs::create_dir_all(&dir).map_err(|_| "Cannot create the export folder.")?;
     let path = dir.join(format!("Enavue-{}.pdf", uuid::Uuid::new_v4()));
     let target = HSTRING::from(path.as_os_str());

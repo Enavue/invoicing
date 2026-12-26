@@ -25,6 +25,7 @@ fn config(root: &Path) -> Result<Connection> {
 fn location(root: &Path, base: &str, folder: &str) -> Result<PathBuf> {
     let dir = match base {
         "Local" => root.join("backups"),
+        "Documents" if crate::storage::managed(root) => root.join("backups").join("Documents"),
         "Documents" => dirs::document_dir()
             .ok_or("Documents is unavailable.")?
             .join("Enavue Backups"),

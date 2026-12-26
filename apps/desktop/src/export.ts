@@ -94,16 +94,14 @@ export function workbook(sheet: Sheet) {
     ),
   });
 }
+import { saveFile } from "./files";
 export function download(sheet: Sheet, name: string, xlsx: boolean) {
   const content = xlsx ? new Uint8Array(workbook(sheet)) : csv(sheet);
   const type = xlsx
     ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     : "text/csv;charset=utf-8";
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([content], { type }));
-  link.download = name + (xlsx ? ".xlsx" : ".csv");
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  void saveFile(
+    new Blob([content], { type }),
+    name + (xlsx ? ".xlsx" : ".csv"),
+  );
 }

@@ -50,14 +50,12 @@ export function calendar(d: Doc) {
     "",
   ].join("\r\n");
 }
+import { saveFile } from "./files";
 function schedule(d: Doc) {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(
+  void saveFile(
     new Blob([calendar(d)], { type: "text/calendar" }),
+    "payment-review.ics",
   );
-  link.download = "payment-review.ics";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
 export function draftPrice(
   amount: string,
