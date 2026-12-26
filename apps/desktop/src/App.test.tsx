@@ -44,13 +44,13 @@ test.each(examples)("validates shared request $input", ({ input, valid }) => {
   expect(request.safeParse(input).success).toBe(valid);
 });
 test("validates and saves a new business with the selected currency", async () => {
-  vi.mocked(invoke).mockResolvedValueOnce(null).mockResolvedValueOnce({
+  const business = {
     name: "Test Studio",
     currency: "USD",
     revision: 1,
     id: "7df34fce-3fe0-4a1c-a34f-8e916111fb5a",
-  });
-  vi.mocked(invoke).mockResolvedValueOnce({
+  };
+  const ledger = {
     profile: 1,
     today: "2026-04-01",
     version: 1,
@@ -58,6 +58,37 @@ test("validates and saves a new business with the selected currency", async () =
     items: [],
     documents: [],
     payments: [],
+    audit: [],
+  };
+  // A focus event or a four-second revision poll can occur between any two clicks.
+  let saved = false;
+  vi.mocked(invoke).mockImplementation(async (command) => {
+    switch (command) {
+      case "read_workspace":
+        return saved ? business : null;
+      case "save_workspace":
+        saved = true;
+        return business;
+      case "ledger":
+        return ledger;
+      case "revision":
+        return {
+          profile: saved ? 1 : 0,
+          version: saved ? 1 : 0,
+          today: ledger.today,
+        };
+      case "recovery":
+        return {
+          files: [],
+          error: "",
+          base: "Local",
+          folder: "",
+          hours: 0,
+          revision: 1,
+        };
+      default:
+        throw new Error("Unexpected command " + command);
+    }
   });
   const user = launch();
   const submit = await screen.findByText("Continue");
@@ -65,7 +96,11 @@ test("validates and saves a new business with the selected currency", async () =
   expect((await screen.findByRole("alert")).textContent).toContain(
     "business name",
   );
-  expect(invoke).toHaveBeenCalledTimes(1);
+  expect(
+    vi
+      .mocked(invoke)
+      .mock.calls.some(([command]) => command === "save_workspace"),
+  ).toBe(false);
   await user.type(screen.getByLabelText("Business name"), "Test Studio");
   await user.selectOptions(screen.getByLabelText("Default currency"), "USD");
   await user.click(submit);
@@ -104,9 +139,12 @@ test("offers retry after storage failure and navigates to an honest empty state"
 });
 
 test("keeps edits when leaving is cancelled and reports a stale revision", async () => {
-  vi.mocked(invoke)
-    .mockResolvedValueOnce(null)
-    .mockRejectedValueOnce("CONFLICT");
+  vi.mocked(invoke).mockImplementation(async (command) => {
+    if (command === "save_workspace") throw "CONFLICT";
+    if (command === "revision")
+      return { profile: 0, version: 0, today: "2026-04-01" };
+    return null;
+  });
   const user = launch();
   const name = await screen.findByLabelText<HTMLInputElement>("Business name");
   await user.type(name, "Synthetic Studio");
