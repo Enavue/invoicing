@@ -1,0 +1,34 @@
+# Threat model and controls
+
+## Phase 6 review
+
+The review covered browser session boundaries, cloud authentication, workspace access, response caching, backup validation and installer handling. The loopback guard checks the authority, origin and bearer before dispatch. The companion disables camera, microphone, location and payments. Integration tests exercise denied access, stale writes and cross-workspace isolation.
+
+The cloud API now limits request bodies and traffic, omits the server banner, disables caching and MIME sniffing and exposes OpenAPI only in development. See [API limits](API_DOCUMENTATION.md). Rate counters are local to one process. Validate trusted proxy addresses and shared limits in staging. Avoid logging request bodies, activation codes, session URLs or mail. Rotate a compromised credential, revoke affected sessions and check the audit history. Isolate suspect devices before restoring verified copies.
+
+The [release review](READINESS.md) lists residual risks. The local checks do not establish publisher identity or replace an independent assessment.
+
+## Phase 4 development boundary
+
+See the [local cloud guide](CLOUD.md). Authentication tokens stay in memory. Do not use real accounts in development. Local pickup mail, unencrypted offline workspaces and snapshots require a trusted OS account. Cloud revocation blocks subsequent API access and cannot erase downloaded copies. The following controls describe the offline client.
+
+## Phase 3 status
+
+The [command allowlist](API_DOCUMENTATION.md) excludes arbitrary SQL, shell commands and paths. Rust validates business transitions and controls snapshot paths. Windows account access protects the unencrypted database and backups. Protect exports, including any synchronized by Windows.
+
+Browser mode binds to a random loopback port. Each launch generates a bearer credential delivered via the URL fragment. The frontend clears the fragment and uses session storage. Keep launch URLs private. Browser extensions and local processes with access to the session can be a risk. Close the console to revoke access. No LAN access, user accounts, encryption or cloud sync. Keep development port 1420 local and never load remote content in the privileged shell.
+
+Restore only trusted snapshots. The validator checks the schema, integrity, foreign keys, profile, balances and recalculated document totals. A fingerprint identifies file changes between review and confirmation. It does not authenticate the creator. Safety copies stay in the default local backups directory even if the schedule uses Documents.
+
+Assets include identity data, invoices, receipts, numbering, backups and signing credentials. Treat the webview, imported files and remote messages as untrusted. A local OS administrator can modify local files. An audit table alone cannot prove tamper resistance.
+
+| Threat | Planned control and test |
+| --- | --- |
+| Script injection or excessive IPC access | Bundle local assets, escape document fields, block remote navigation and inline scripts. Restrict [Tauri capabilities](https://v2.tauri.app/security/capabilities/) to named windows and commands. Test hostile text and unauthorized calls. |
+| Wrong business or forged totals | Resolve native scope, validate IDs, sizes and revisions, recompute totals, bind SQL parameters and enforce composite keys. Try cross-business IDs directly. |
+| Lost device or leaked diagnostics | Store files under per-user application data with restricted permissions. Log operation metadata only. Evaluate database and backup encryption, key recovery and OS credential storage before commercial use. |
+| Malicious imports or restore | Bound size and dimensions, decode allowlisted images, reject unexpected schema and invalid references, neutralize spreadsheet formulas on export. Restore only after staged checks and confirmation. |
+| Compromised cloud account | Require HTTPS, verified email, rate limits, short-lived credentials, secure reset and server-side membership checks. Test Owner, Administrator, Accountant, Staff and Viewer for every route. Deny by default. |
+| Malicious updates | Isolate signing credentials, sign artifacts, verify updates before installation and reject altered packages. |
+
+Do not commit secrets, production databases or customer fixtures. Use synthetic examples. Before external testing designate a private vulnerability contact and define incident response, key rotation and recovery procedures.

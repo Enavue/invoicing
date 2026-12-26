@@ -1,0 +1,29 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Enavue Invoicing",
+  "version": "0.7.0",
+  "identifier": "com.enavue.invoicing",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Enavue Invoicing",
+        "width": 1240,
+        "height": 810,
+        "minWidth": 820,
+        "minHeight": 600
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://localhost:7443 ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'",
+      "devCsp": "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://localhost:7443 ipc: http://ipc.localhost ws://127.0.0.1:1420; img-src 'self' data:"
+    }
+  },
+  "bundle": { "active": true, "targets": ["nsis"], "windows": {"webviewInstallMode":{"type":"skip"},"nsis":{"installMode":"currentUser"}}, "icon": ["icons/icon.ico"] }
+}

@@ -1,0 +1,87 @@
+# Using Enavue Invoicing 0.7.0
+
+See [plans, device activation and offline access](LICENSING.md) for feature availability. Starter is the default.
+
+See [Cloud sync](CLOUD.md) for registration, membership, uploads and conflict review.
+
+## Send your first invoice
+
+1. Set up the business name and currency. Check the currency before adding items or documents, which lock that choice.
+2. From Dashboard, select **Create first customer**. Save the billing name and contact details. You can skip the catalog and type the work directly on the invoice.
+3. Select **Start a draft**. Choose the customer, enter the price and quantity and check tax, discounts and due date. Save the draft. If you close the app, choose **Review draft** on Dashboard or find the document in Invoices.
+4. Check the preview and issue once. Wait for the invoice number before printing or saving a PDF. Share the file yourself. The guide closes automatically after the first numbered invoice.
+5. Record the amount actually received. Check the remaining balance in Payments and the invoice preview. Reverse an incorrect receipt with a reason before recording its replacement.
+6. Make a backup and store a copy separately. Test recovery using synthetic records before relying on it.
+
+## Open the same business in both windows
+
+Double-click Enavue Browser 0.7.0.exe or choose Open browser in the desktop app. Keep the console open while working. The launcher picks a fresh local address each time. Reopen the launcher if the session ends. Avoid bookmarking or sharing session links. Port 1420 is a development preview.
+
+Both windows use %LOCALAPPDATA%\com.enavue.invoicing\workspace.sqlite3 on this PC. Visible windows check for changes every four seconds and on focus. While editing, finish or cancel your changes to refresh. If another window saved first, review its changes before reapplying your edit. After a lost connection, check existing records before repeating a payment.
+
+## Review activity and back up
+
+Choose a period on Dashboard or Reports. Invoiced and collected amounts reflect activity within the period, including negative entries for voids and reversals. Outstanding balances reflect the end date. Choose a report and export CSV or Excel. In the browser, use the print dialog to save a PDF.
+
+Use Closing status in Invoice summary, Receivables or Overdue for payment status at the end of the selected period. The Event filter separates issues from voids and payments from reversals. Exports use the filtered rows.
+
+## Schedule and restore backups
+
+1. In Settings, select Local or Documents, optionally enter a subfolder and choose Off, Hourly, Daily or Weekly. Save backup preferences. Enabling a schedule takes a copy immediately. The timer checks every minute while the desktop app or browser launcher is running. Missed runs catch up once on launch.
+2. Create backup takes a manual snapshot of saved records. Check the verified path. Copies are retained until you remove them yourself. Protect the readable database, exports and backups. Documents may be synced by Windows. Keep a separate protected copy off this PC.
+3. Save edits and close other windows. To use an external snapshot, copy the original Enavue-*.sqlite3 file into the folder shown and refresh the list. Use only trusted Enavue backups. Choose a backup and select Validate backup. Review the business, document count and payment count.
+4. Restoring replaces the current records. Type RESTORE and select Restore workspace only if you intend to replace those records. Existing workspaces require the same business ID. Enavue takes a safety copy in the default Local folder before replacement. Keep the window open until the result appears, then reopen the workspace. If validation expires because records changed, review the latest records and validate again.
+5. To undo a restore, choose Local with no subfolder, save the location and validate the safety copy. Numbering remains above previously issued numbers on this PC. On a fresh installation use Recover a previous workspace before creating a new business. Only schema v2 snapshots are supported here. The backup plan stays on this device.
+
+## Choose a document design
+
+Open Settings > Templates & printing. Choose Modern, Classic, Minimal or Corporate, a brand color, Standard or Compact spacing and Color or Monochrome. Save changes. New and resaved drafts capture these choices. On a quote, invoice or receipt, open Print preview to try other settings for this print or PDF. Reset preview returns to the saved design. Use A4 paper.
+
+## Import customers and catalog items
+
+Open Import & export on Customers or Products & Services. Download Sample CSV and preserve every heading. Save UTF-8 comma-separated text. Quote fields with commas or newlines and double any embedded quotes. Use archived 0 for active or 1 for inactive. Products require Product or Service, unit, decimal price and tax percentage from 0 to 100. Use a period for decimals.
+
+Select a CSV, review the count and first names, then confirm import. Each batch adds up to 500 new records within the 1 MB request limit. Split larger sets. Fix duplicate customer names or emails, repeated SKUs and duplicate item names without a SKU. Archived records count. One invalid row cancels the batch. CSV and Excel exports include the entire directory. Excel workbooks are export-only.
+
+## Set up your business
+
+1. [Launch the Windows build](../README.md). Enter a business name and choose the currency. Continue to contact details, optional PNG or JPEG logo, invoice prefix, starting number, tax defaults, financial year, date format, instructions and terms.
+2. Create the workspace. To revise defaults later, open Settings and select Next to reach each group. Save changes there. Currency locks after the first catalog item or draft. A starting number can advance an existing prefix, never rewind it.
+3. Press Ctrl+K to search pages. Use the header icons for theme and sidebar width.
+
+## Quote, bill and collect
+
+- Open Customers → New customer. Save billing and shipping details. Search by name or contact. Open a row to review balances or archive the customer. Products & Services supports products and services, SKU, category and active status. Leave SKU empty if unused.
+- Open Quotations → New quotation. Select a customer, enter dates and add catalog or custom lines. Use up to three decimals for quantity and two for prices and rates. Tax applies after discounts. Additional charges are untaxed. Save draft & preview.
+- Export or print to deliver outside the app. Mark sent records the event locally. Record the customer's decision. Accept → Convert to invoice creates a single linked draft due in 30 days. Edit the draft to change dates. You can also start directly in Invoices.
+- Review before selecting Issue invoice. The number is allocated then. Issued contents cannot be edited. To correct a mistake reverse active payments with reasons, void with a reason, duplicate, edit and issue a replacement.
+- Record payment on an issued invoice. Enter the actual amount received, date, method and reference. This records money received outside the application. Open Payments to review receipts. Reverse payment retains the original and restores the outstanding amount.
+- On desktop, Export PDF saves to the Windows Documents folder under Enavue with a unique filename. The exact path appears after success. Print opens the system dialog. Protect these files like the database, particularly when Windows redirects Documents to a cloud folder.
+
+If another window saves first, reopen the page and review the latest records before re-entering edits. A second window cannot silently overwrite an older revision.
+
+## Proposed screens and workflows
+
+The complete onboarding wizard and business workflows below are planned.
+
+First launch opens Business details → Currency and tax → Numbering and payment instructions → Review. Validate each step, show a sample formatted number and total, then save atomically. Cancel leaves setup available on restart.
+
+Use a navy sidebar, neutral workspace and Lucide icons with text. Keep a global search field (Ctrl+K), business name and primary action in the header. Ctrl+S saves drafts, never issues documents. Escape closes a dialog and restores focus. Confirm before abandoning changes. Show loading, empty, retryable error and populated states separately. Hide unavailable modules in shipped builds.
+
+| Sidebar destination | Main area and primary action |
+| --- | --- |
+| Dashboard | Date range, invoiced, collected, outstanding, overdue, customer and quote counts, monthly trends, recent activity and aging. Drill through to filtered records. Start a new invoice. |
+| Customers | Searchable table with active/archive filter, contact, balance and last payment. Open profile for edit, history or new invoice. |
+| Products & Services | Filter catalog by category and activity. Add item, edit unit pricing and tax, or deactivate. |
+| Quotations | Filter status and expiry. Editor shows customer, validity, lines, discounts, charges, tax and terms. Review before conversion. |
+| Invoices | MVP home. Filter lifecycle, payment and overdue independently. Show customer, number, due date, total and balance. Draft editor becomes read-only after issue. |
+| Payments | Select an issued invoice, show remaining amount, choose Cash, Bank transfer, Cheque, Card, Mobile wallet or Other. Review receipt or reverse from history. |
+| Reports | Filter dates and status for invoices, collections, receivables, customers, items, trends, overdue and tax. Export the filtered result. |
+| Settings | Profile and defaults first. Add appearance, print templates, recovery, licensing and sync when supported. |
+
+## Walkthrough for acceptance
+
+1. Use a synthetic PKR business. Add a customer and quote two hours at 1,000 each with no tax. Mark sent, accept and convert.
+2. Preview the 2,000 draft, issue it and export the PDF. Editing the customer's address must leave this PDF's billing address unchanged.
+3. Record 750 cash. Show 2,000 invoiced, 750 collected and 1,250 outstanding. After the due date show overdue alongside partially paid.
+4. Reverse the entry with a reason. History retains both events and the remaining balance returns to 2,000. A second reversal must fail.

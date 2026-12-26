@@ -1,0 +1,315 @@
+.sales .period,
+.period label,
+.insight-title,
+.legend,
+.bucket,
+.aging,
+.bars {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sales .period {
+  flex-wrap: wrap;
+}
+.sales .period p,
+.sales .period select:first-child {
+  margin-right: auto;
+}
+.sales .period input,
+.sales .period select,
+.sales .period label {
+  margin: 0;
+  width: auto;
+  padding-block: 6px;
+}
+.sales .metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.sales .metrics section {
+  padding: 17px;
+  border-radius: 12px;
+}
+.metrics small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.metrics section:first-child small {
+  color: #cedcf7;
+}
+.metrics section:last-child strong {
+  color: #b33930;
+}
+.dark .metrics section:last-child strong {
+  color: #ffaba3;
+}
+.metrics strong {
+  font-size: clamp(16px, 1.4vw, 23px);
+}
+.analytics {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 16px;
+}
+.insight,
+.recent {
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+}
+.insight-title {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.insight-title h2 {
+  font-size: 16px;
+}
+.insight p,
+.legend,
+.group > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.legend span:before,
+.bucket i {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: #416be8;
+  margin-right: 5px;
+}
+.legend span + span:before,
+.cashBar {
+  background: #169d87;
+}
+.bars {
+  align-items: stretch;
+  height: 138px;
+  margin: 16px 0 12px;
+  gap: 0;
+}
+.group {
+  position: relative;
+  flex: 1;
+  text-align: center;
+}
+.plot {
+  height: calc(100% - 24px);
+  position: relative;
+  border-bottom: 1px solid var(--border);
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--border) 0,
+    var(--border) 1px,
+    transparent 1px,
+    transparent 33.333%
+  );
+}
+.signed .plot {
+  background: linear-gradient(
+    transparent 49%,
+    var(--border) 49%,
+    var(--border) 51%,
+    transparent 51%
+  );
+}
+.plot > div {
+  position: absolute;
+  width: 22%;
+  border-radius: 4px 4px 0 0;
+  left: 52%;
+}
+.plot .invoiceBar {
+  background: #416be8;
+  left: 26%;
+}
+.tip {
+  display: none;
+  position: absolute;
+  min-width: 145px;
+  font-size: 12px;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  background: var(--text);
+  color: var(--surface);
+  border-radius: 6px;
+  padding: 10px;
+}
+.group:nth-last-child(-n + 3) .tip {
+  right: 0;
+  left: auto;
+}
+.group:is(:hover, :focus-visible) .tip {
+  display: block;
+}
+.aging {
+  height: 9px;
+  overflow: hidden;
+  background: var(--bg);
+  border-radius: 6px;
+  margin: 22px 0 14px;
+  gap: 0;
+}
+.aging div {
+  height: 100%;
+  background: #416be8;
+}
+.aging div:nth-child(2),
+.bucket:nth-child(4) i {
+  background: #e3ac42;
+}
+.aging div:nth-child(3),
+.bucket:nth-child(5) i {
+  background: #ee8149;
+}
+.aging div:nth-child(4),
+.bucket:nth-child(6) i {
+  background: #d95156;
+}
+.bucket {
+  font-size: 12px;
+  gap: 4px;
+  padding: 7px 0;
+}
+.bucket p {
+  margin-right: auto;
+}
+.recent {
+  padding: 14px 20px;
+}
+.recent summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.sales .recent button {
+  width: 100%;
+  justify-content: space-between;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.report-title {
+  padding: 22px;
+  overflow-wrap: anywhere;
+}
+.report-title p {
+  margin-top: 5px;
+}
+.report-tools input {
+  margin-right: auto !important;
+}
+.report .grand {
+  font-weight: 700;
+  background: var(--tint);
+}
+.period label input {
+  max-width: 160px;
+}
+@media (max-width: 1020px) {
+  .sales .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .analytics {
+    grid-template-columns: 1fr;
+  }
+  .storage {
+    font-size: 0;
+    gap: 0;
+  }
+  .storage > svg {
+    display: none;
+  }
+  .insight {
+    padding: 16px;
+  }
+}
+@media (max-width: 740px) {
+  .fields,
+  .triple,
+  .sales .numbers,
+  .analytics {
+    grid-template-columns: 1fr;
+  }
+  .sales .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shell main {
+    width: 95%;
+  }
+  .sales .home h2 {
+    width: 100%;
+  }
+  .sales .home {
+    gap: 4px;
+  }
+  .sales .home button {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  .sales .metrics section {
+    padding: 12px;
+  }
+  .sales .panel form {
+    padding: 12px;
+  }
+  .brand img {
+    min-width: 30px;
+  }
+}
+@media print {
+  .sales:has(.report) > :not(.report) {
+    display: none !important;
+  }
+  .report,
+  .report .scroll {
+    display: block;
+    overflow: visible;
+    border: none;
+    box-shadow: none;
+    color: #15233e;
+    background: white;
+    --text: #15233e;
+    --muted: #43536c;
+    --bg: #edf3ff;
+    --border: #ccc;
+  }
+  .report tr {
+    break-inside: avoid;
+  }
+  .report thead {
+    display: table-header-group;
+  }
+  .sales .report td,
+  .sales .report th {
+    padding: 6px;
+    font-size: 9pt;
+    min-width: 0;
+    white-space: normal;
+  }
+}
+.backup {
+  margin-top: 18px;
+  padding: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  align-items: center;
+  justify-content: space-between;
+}
+.backup h2 {
+  font-size: 18px;
+}
+.backup .primary {
+  margin: 0;
+}
+.backup p {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}

@@ -1,0 +1,71 @@
+.automation,
+.automation .panel {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+}
+.automation .panel {
+  padding: 22px;
+}
+.autoGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.autoRow,
+.automation h2,
+.follow,
+.automation .autoCheck {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.autoRow {
+  justify-content: space-between;
+}
+.automation p {
+  color: var(--muted);
+  max-width: 75ch;
+}
+.automation details {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+.automation summary {
+  font-weight: 600;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.automation textarea {
+  height: 150px;
+  resize: vertical;
+  width: 100%;
+  margin: 10px 0;
+}
+.automation input[type="checkbox"] {
+  width: auto;
+}
+.automation input[type="file"] {
+  width: 100%;
+  min-width: 0;
+}
+.automation input::file-selector-button,
+.automation button:not(.primary),
+.follow {
+  border-radius: 8px;
+  background: var(--tint);
+  color: var(--accent);
+  padding: 10px 14px;
+  cursor: pointer;
+}
+.automation input::file-selector-button {
+  margin-right: 12px;
+}
+.automation [role="alert"] {
+  color: var(--text);
+  border-left: 4px solid #c84c39;
+  padding: 10px;
+}

@@ -1,0 +1,43 @@
+[package]
+name = "enavue-invoicing"
+version = "0.7.0"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+rusqlite = { version = "0.38", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+uuid = { version = "1", features = ["v4"] }
+serde_json = "1"
+png = "0.18"
+base64 = "0.23"
+sha2 = "0.11"
+ring = "0.17"
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time"] }
+open = "5"
+include_dir = "0.7"
+dirs = "7"
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows = "0.62"
+
+[dev-dependencies]
+tempfile = "3"
+tower = {version="0.5",features= ["util"] }
+
+[profile.dev]
+debug = 0
+
+[features]
+desktop-smoke = ["tauri/custom-protocol"]
+
+[[test]]
+name = "desktop"
+harness = false
+required-features = ["desktop-smoke"]

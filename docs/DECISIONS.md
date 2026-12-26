@@ -1,0 +1,11 @@
+# Proposed decisions for review
+
+1. **One business per file for MVP.** Scope all keys now so later workspace support does not depend on UI filtering. Lock the currency after the first document. No exchange rates. Use two minor digits for the six launch currencies.
+2. **Exact totals.** Transport decimal input as strings. Parse quantities in thousandths, prices and fixed amounts in minor units, and percentages in basis points. Reject excess precision and overflow. Use checked wide integers and round nonnegative half ties up at each step below.
+   - Gross per line = round(quantity_thousandths × unit_minor / 1000).
+   - Deduct the fixed line discount or round(gross × rate / 10000). Reject discounts above the base.
+   - Compute document discount the same way on the sum of remaining line amounts. Allocate proportionally by flooring each share and assigning residual minor units by descending fractional remainder, ties by line position. Skip allocation for a zero base with zero discount.
+   - Tax each discounted line separately, exclusive of tax, with round(net × rate / 10000). Sum net and tax, then add nonnegative untaxed charges. Revisit inclusive pricing and taxable charges before market-specific releases.
+3. **Lifecycle.** Quote Draft → Sent → Accepted or Rejected. An unaccepted sent quote expires after its validity date. Conversion creates one linked draft and marks the quote Converted in one transaction. Invoice Draft → Issued → Voided. Allocate numbers only on issue. Void only with a reason and zero active collections. Correct by issuing a separate linked replacement. Never reuse a number.
+4. **Settlement.** Allow payments only on issued records up to the remaining balance. Balance = issued total less active payments. Zero balance means paid, otherwise zero collected means unpaid and the rest partially paid. Only issued invoices with positive balance and due date before the business-local day are overdue. Drafts and voids have no collectible balance.
+5. **Reporting.** Count issues on issue date and subtract voids on void date. Use payment and reversal dates for net collections. Reconstruct outstanding as of range end from events including earlier periods. Keep business dates distinct from UTC audit times.

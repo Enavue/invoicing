@@ -1,0 +1,283 @@
+import { chromium } from "playwright-core";
+import { writeFile, mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import assert from "node:assert/strict";
+const url = process.env.ENAVUE_BROWSER_TEST;
+assert.ok(url?.startsWith("http://127.0.0.1:"));
+const out = "target/browser-test";
+await mkdir(out, { recursive: true });
+const browser = await chromium.launch({ channel: "msedge", headless: true });
+const page = await browser.newPage({
+  viewport: { width: 1320, height: 900 },
+  acceptDownloads: true,
+});
+page.setDefaultTimeout(15000);
+page.on("pageerror", (e) => console.error(e.message));
+const click = async (name) =>
+  page.getByRole("button", { name, exact: true }).click();
+const field = (key) => page.locator('[name="' + key + '"]');
+page.on("dialog", (d) => d.accept());
+try {
+  await page.goto(url);
+  const code = process.env.ENAVUE_TEST_LICENSE;
+  await page.getByRole("link", { name: "License", exact: true }).click();
+  await page.getByText("Subscription · Starter").waitFor();
+  if (code) {
+    await field("activation").fill(code);
+    await click("Activate or refresh");
+    await page.getByText("Activation verified.").waitFor();
+    await page.reload();
+    await page.getByText("Subscription · Business").waitFor();
+  }
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await field("name").fill("Northwind Studio");
+  assert.equal(page.url().includes("connect="), false);
+  await click("Continue");
+  await field("email").fill("billing@example.test");
+  await click("Continue");
+  await click("Create workspace");
+  await page.getByText(/STEP 1 OF 3/).waitFor();
+  await click("Create first customer");
+  await field("name").fill("Test Customer");
+  await click("Save customer");
+  await page.getByText(/STEP 2 OF 3/).waitFor();
+  await click("Start a draft");
+  await field("customer").selectOption({ index: 1 });
+  await field("description").fill("Studio consultation");
+  await field("price").fill("200");
+  const dates = page.locator(".draft input[type=date]");
+  await dates.last().fill(await dates.first().inputValue());
+  await click("Save draft & preview");
+  await page
+    .getByRole("button", { name: "Issue invoice", exact: true })
+    .waitFor();
+  await page.reload();
+  await page.getByText(/STEP 3 OF 3/).waitFor();
+  await click("Review draft");
+  await click("Issue invoice");
+  await page
+    .locator('.preview[aria-busy="false"] .paper')
+    .getByText("INV-00001", { exact: true })
+    .first()
+    .waitFor();
+  await page
+    .locator(".preview summary")
+    .filter({ hasText: "Print preview" })
+    .click();
+  for (const template of code
+    ? ["Classic", "Minimal", "Corporate", "Modern"]
+    : ["Modern"]) {
+    await page
+      .getByRole("combobox", { name: "Template" })
+      .selectOption(template);
+    await page.locator(".paper." + template).waitFor();
+    assert.match(await page.locator(".paper").innerText(), /INV-00001/);
+    await page.pdf({
+      path: join(out, template + ".pdf"),
+      preferCSSPageSize: true,
+      printBackground: true,
+    });
+  }
+  await page.getByLabel("Spacing").selectOption("Compact");
+  await page.getByRole("combobox", { name: "Ink" }).selectOption("Monochrome");
+  await page.locator(".paper.Compact.Monochrome").waitFor();
+  await click("Reset preview");
+  await click("Record payment");
+  await field("amount").fill("75");
+  await click("Save payment");
+  await page
+    .locator(".paper")
+    .getByText(/Payment recorded/)
+    .waitFor();
+  await page.pdf({ path: join(out, "receipt.pdf"), preferCSSPageSize: true });
+  await page.reload();
+  await page
+    .locator(".metrics")
+    .getByText(/125.00/)
+    .waitFor();
+  assert.equal(await page.locator(".first-invoice").count(), 0);
+  await page.screenshot({ path: join(out, "dashboard.png") });
+  await writeFile(join(process.env.ENAVUE_TEST_DIR, "saved"), "ok");
+  await page.locator(".metrics").getByText(/0.00/).first().waitFor();
+  await page
+    .locator("tbody")
+    .getByText("Unpaid", { exact: false })
+    .first()
+    .waitFor();
+  assert.ok((await page.locator(".metrics").innerText()).includes("PKR 0.00"));
+  console.log(
+    "Edge created profile, customer, invoice and partial payment. Native reversal appeared in Edge.",
+  );
+  await page.getByText(/1 payment reminder ready/).click();
+  await page.locator(".automation summary").first().click();
+  assert.match(
+    await page.getByLabel("Reminder draft").inputValue(),
+    /PKR 200.00/,
+  );
+  const calendar = page.waitForEvent("download");
+  await click("Calendar file");
+  assert.equal((await calendar).suggestedFilename(), "payment-review.ics");
+  if (process.env.ENAVUE_ASSISTANT_TEST) {
+    await click("Analyze invoices");
+    await page.getByText(/Available · 1/).waitFor({ timeout: 60000 });
+    await click("Send to local n8n");
+    await page.getByText("Accepted by n8n").waitFor();
+    await page
+      .getByLabel("Read invoice file")
+      .setInputFiles(join(out, "Modern.pdf"));
+    await page.getByText(/PDF text/).waitFor({ timeout: 60000 });
+    assert.match(
+      await page.getByLabel("Extracted text").inputValue(),
+      /INV-00001/,
+    );
+    await click("Review as new draft");
+    assert.equal(await field("price").inputValue(), "200.00");
+    await click("Cancel");
+    console.log(
+      "Local extraction, review, reminders, calendar, analysis and n8n passed.",
+    );
+  }
+  await page.getByRole("link", { name: "Reports", exact: true }).click();
+  await page.getByLabel("Report type").selectOption({ label: "Collections" });
+  await page
+    .locator(".report")
+    .getByText("Reversal", { exact: true })
+    .waitFor();
+  for (const [button, ext] of [
+    ["CSV", "csv"],
+    ["Excel", "xlsx"],
+  ]) {
+    const event = page.waitForEvent("download");
+    await click(button);
+    await (await event).saveAs(join(out, "collections." + ext));
+  }
+  await page.pdf({
+    path: join(out, "collections.pdf"),
+    preferCSSPageSize: true,
+  });
+  await page.screenshot({ path: join(out, "reports.png") });
+  console.log("Report exports downloaded.");
+  const reports = page.getByLabel("Report type");
+  assert.equal(await reports.locator("option").count(), code ? 8 : 3);
+  for (const option of await reports.locator("option").allTextContents()) {
+    await reports.selectOption({ label: option });
+    await page
+      .locator(".report-title")
+      .getByText(option, { exact: false })
+      .first()
+      .waitFor();
+  }
+  await reports.selectOption({ label: "Invoice summary" });
+  await page.getByLabel("Closing status").selectOption("Unpaid");
+  await page.locator(".report tbody").getByText("INV-00001").waitFor();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await click("Create backup");
+  await page.getByText(/Backup verified/).waitFor();
+  console.log("Manual backup verified.");
+  if (!code) {
+    console.log("Starter workflow passed");
+    process.exitCode = 0;
+  } else {
+    await page.getByRole("link", { name: "Customers", exact: true }).click();
+    await page
+      .locator(".tools summary")
+      .filter({ hasText: "Import & export" })
+      .click();
+    await page.locator("input[type=file]").setInputFiles({
+      name: "clients.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        "name,phone,email,billing,shipping,taxId,notes,archived\\nAtlas,+123,atlas@example.test,,,,,0\\nWest,,,,,,,0".replaceAll(
+          "\\n",
+          "\n",
+        ),
+      ),
+    });
+    await click("Import 2 records");
+    await page.getByText("Imported 2 records.").waitFor();
+    await page.getByRole("link", { name: "Products & Services" }).click();
+    await page
+      .locator(".tools summary")
+      .filter({ hasText: "Import & export" })
+      .click();
+    await page.locator("input[type=file]").setInputFiles({
+      name: "items.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        "name,sku,kind,category,description,unit,price,tax,archived\nStudio,A1,Service,Design,,hour,42.25,5,0\nPaper,B2,Product,Materials,,pack,2,0,0",
+      ),
+    });
+    await click("Import 2 records");
+    await page.getByText("Imported 2 records.").waitFor();
+    for (const [button, ext] of [
+      ["Export CSV", "csv"],
+      ["Export Excel", "xlsx"],
+    ]) {
+      const event = page.waitForEvent("download");
+      await click(button);
+      await (await event).saveAs(join(out, "items." + ext));
+    }
+    await page.getByRole("link", { name: "Settings", exact: true }).click();
+    await page.getByLabel("Saved backups").selectOption({ index: 1 });
+    await click("Validate backup");
+    await page.getByText(/Verified · Northwind/).waitFor();
+    await page.getByLabel("Type RESTORE to confirm").fill("RESTORE");
+    // Force a revision poll before acknowledging the restore.
+    const refreshed = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api") &&
+        r.request().postDataJSON()?.command === "read_workspace",
+    );
+    await click("Restore workspace");
+    await page.getByText(/Workspace restored/).waitFor();
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await refreshed;
+    await click("Open restored workspace");
+    await page.getByRole("link", { name: "Customers", exact: true }).click();
+    await page.getByText("Test Customer", { exact: true }).first().waitFor();
+    assert.equal(await page.getByText("Atlas", { exact: true }).count(), 0);
+    await page.getByRole("link", { name: "Settings", exact: true }).click();
+    await field("folder").fill("Daily");
+    await field("hours").selectOption("24");
+    await click("Save backup preferences");
+    await page.getByText(/Backup preferences saved/).waitFor();
+    assert.equal(
+      await page.getByLabel("Saved backups").locator("option").count(),
+      2,
+    );
+    console.log(
+      "Templates, customer CSV import, validated restore and scheduled snapshot passed.",
+    );
+    if (process.env.ENAVUE_TEST_CLOUD === "1") {
+      const { cloudWorkflow } =
+        await import("../../../cloud-api/tests/cloud.mjs");
+      await cloudWorkflow(page);
+    }
+    await page.getByRole("link", { name: "License", exact: true }).click();
+    await field("activation").fill(code);
+    await click("Manage devices");
+    await page
+      .locator(".choices")
+      .filter({ hasText: "This device" })
+      .getByRole("button", { name: "Release seat" })
+      .click();
+    await page.getByText("Device released.").waitFor();
+    await page.getByText("Subscription · Starter").waitFor();
+    await page.getByRole("link", { name: "Reports", exact: true }).click();
+    await page.getByLabel("Report type").waitFor();
+    assert.equal(
+      await page.getByLabel("Report type").locator("option").count(),
+      3,
+    );
+    const download = page.waitForEvent("download");
+    await click("CSV");
+    await download;
+    console.log("License release and Starter export passed.");
+  }
+} catch (error) {
+  console.error((await page.locator("body").innerText()).slice(0, 900));
+  await page.screenshot({ path: join(out, "failure.png") });
+  throw error;
+} finally {
+  await browser.close();
+}

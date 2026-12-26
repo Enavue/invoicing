@@ -1,0 +1,137 @@
+mod assistant;
+pub mod browser;
+#[tauri::command]
+async fn automation(app: AppHandle, input: Value) -> money::Result<Value> {
+    tauri::async_runtime::spawn_blocking(move || assistant::run(&workspace(&app)?, input))
+        .await
+        .map_err(|_| "Assistant interrupted.")?
+}
+mod license;
+mod money;
+#[tauri::command]
+async fn entitlement(app: AppHandle, input: Value) -> money::Result<Value> {
+    license::command(&data_dir(&app)?, input)
+}
+mod pdf;
+mod recovery;
+mod sales;
+mod store;
+mod sync;
+#[tauri::command]
+async fn sync_workspace(app: AppHandle, input: Value) -> money::Result<Value> {
+    license::guard(&data_dir(&app)?, "sync_workspace", &input)?;
+    tauri::async_runtime::spawn_blocking(move || sync::run(&mut workspace(&app)?, input))
+        .await
+        .map_err(|_| "Sync interrupted.")?
+}
+#[tauri::command]
+async fn recovery(app: AppHandle, input: Value) -> money::Result<Value> {
+    license::guard(&data_dir(&app)?, "recovery", &input)?;
+    tauri::async_runtime::spawn_blocking(move || recovery::run(&mut workspace(&app)?, input))
+        .await
+        .map_err(|_| "Recovery task interrupted.")?
+}
+#[tauri::command]
+async fn backup(app: AppHandle) -> money::Result<String> {
+    tauri::async_runtime::spawn_blocking(move || workspace(&app)?.backup())
+        .await
+        .map_err(|_| "Backup interrupted.")?
+}
+#[cfg(test)]
+mod tests;
+use pdf::export_pdf;
+use serde_json::Value;
+
+#[tauri::command]
+async fn ledger(app: AppHandle) -> money::Result<Value> {
+    workspace(&app)?.ledger()
+}
+#[tauri::command]
+async fn post(app: AppHandle, request: Value) -> money::Result<String> {
+    license::guard(&data_dir(&app)?, "post", &request)?;
+    workspace(&app)?.post(request)
+}
+#[tauri::command]
+fn estimate(pricing: money::Pricing) -> money::Result<money::Totals> {
+    money::calculate(&pricing)
+}
+
+use std::path::PathBuf;
+use store::{Database, Profile, Save};
+use tauri::{AppHandle, Manager};
+
+struct DataRoot(Option<PathBuf>);
+
+// Only native code determines the data directory. Retry open after a storage failure.
+fn workspace(app: &AppHandle) -> Result<Database, &'static str> {
+    open_at(&data_dir(app)?)
+}
+fn data_dir(app: &AppHandle) -> money::Result<PathBuf> {
+    let dir = match &app.state::<DataRoot>().0 {
+        Some(path) => path.clone(),
+        None => app.path().app_local_data_dir().map_err(|_| "STORAGE")?,
+    };
+    Ok(dir)
+}
+fn open_at(dir: &std::path::Path) -> money::Result<Database> {
+    std::fs::create_dir_all(dir).map_err(|_| "STORAGE")?;
+    Database::open(&dir.join("workspace.sqlite3")).map_err(|_| "STORAGE")
+}
+
+#[tauri::command]
+async fn revision(app: AppHandle) -> money::Result<Value> {
+    workspace(&app)?.revision()
+}
+
+#[tauri::command]
+fn open_browser() -> money::Result<()> {
+    let exe = std::env::current_exe().map_err(|_| "Cannot find application.")?;
+    let mut command = std::process::Command::new(exe);
+    command.arg("--browser");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x00000010);
+    }
+    let mut process = command.spawn().map_err(|_| "Cannot launch browser mode.")?;
+    std::thread::spawn(move || {
+        let _ = process.wait();
+    });
+    Ok(())
+}
+
+#[tauri::command]
+async fn read_workspace(app: AppHandle) -> Result<Option<Profile>, &'static str> {
+    workspace(&app)?.read()
+}
+
+#[tauri::command]
+async fn save_workspace(app: AppHandle, input: Save) -> Result<Profile, &'static str> {
+    workspace(&app)?.save(input)
+}
+
+pub fn builder(data_root: Option<PathBuf>) -> tauri::Builder<tauri::Wry> {
+    tauri::Builder::default()
+        .manage(DataRoot(data_root))
+        .setup(|app| {
+            if app.state::<DataRoot>().0.is_none() {
+                recovery::start(app.path().app_local_data_dir()?);
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            automation,
+            entitlement,
+            read_workspace,
+            save_workspace,
+            ledger,
+            post,
+            estimate,
+            revision,
+            open_browser,
+            backup,
+            recovery,
+            sync_workspace,
+            export_pdf
+        ])
+}

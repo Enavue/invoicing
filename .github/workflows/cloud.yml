@@ -1,0 +1,40 @@
+name: Cloud API
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: enavue_test
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 15
+    defaults:
+      run:
+        working-directory: apps/cloud-api/src/Enavue.Api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore --locked-mode
+      - run: dotnet build --no-restore -c Release
+      - name: Initialize schema and verify HTTPS endpoints
+        env:
+          ConnectionStrings__Cloud: Host=localhost;Username=postgres;Password=local-ci-only;Database=enavue_test
+          ASPNETCORE_URLS: https://localhost:7443
+          ASPNETCORE_ENVIRONMENT: Development
+        run: |
+          dotnet dev-certs https -ep /tmp/enavue.crt --format PEM
+          dotnet bin/Release/net10.0/Enavue.Api.dll &
+          curl --cacert /tmp/enavue.crt --retry 15 --retry-connrefused --retry-delay 2 -fsS https://localhost:7443/health
+          curl --cacert /tmp/enavue.crt -fsS https://localhost:7443/openapi/v1.json > /dev/null
+          curl --cacert /tmp/enavue.crt -fsS -D /tmp/headers https://localhost:7443/health > /dev/null
+          grep -qi '^Cache-Control: no-store' /tmp/headers
+          grep -qi '^X-Content-Type-Options: nosniff' /tmp/headers
+          grep -qi "^Content-Security-Policy: default-src 'none'" /tmp/headers
+          if grep -qi '^Server:' /tmp/headers; then exit 1; fi

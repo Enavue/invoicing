@@ -1,0 +1,22 @@
+[
+  {
+    "input": { "name": "  ", "currency": "PKR", "revision": 0 },
+    "valid": false
+  },
+  {
+    "input": { "name": "Test", "currency": "XYZ", "revision": 0 },
+    "valid": false
+  },
+  {
+    "input": { "name": "Test", "currency": "EUR", "revision": -1 },
+    "valid": false
+  },
+  {
+    "input": { "name": "A\nB", "currency": "USD", "revision": 0 },
+    "valid": false
+  },
+  {
+    "input": { "name": "Sample Studio", "currency": "AED", "revision": 0 },
+    "valid": true
+  }
+]

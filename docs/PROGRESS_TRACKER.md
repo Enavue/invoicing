@@ -1,0 +1,19 @@
+# Development status
+
+## 0.7.0 in development
+
+The desktop client includes payment reminders and an optional [automation worker](AUTOMATION.md). Before release, verify native integration, packaged installation, optional dependencies and offline behavior on a clean Windows account. Record new results separately from the earlier baseline.
+
+## Phase 6 · Readiness candidate 0.6.0
+
+| Area | Status |
+| --- | --- |
+| Completed | Phase 2 invoicing, local browser access to the desktop workspace, date-filtered dashboard, eight reports, CSV and Excel export, historical payment status filters, four A4 templates, printing preferences, directory CSV imports, manual and scheduled snapshots, validation and restore. |
+| Cloud | [ASP.NET Core, PostgreSQL, accounts, membership, manual versioned sync and conflict review](CLOUD.md). |
+| Commercial | [Three plans, signed licenses, transfer, grace, historical exports and Windows packaging](LICENSING.md). |
+| Pending | See [release gates](READINESS.md) for remaining environment, signing and independent review work. |
+| Limitations | One business and operator per local file. Unencrypted storage. No payment processing. Use synthetic data. |
+| Engineering | Move full-ledger reads to indexed queries for larger datasets. Test time zone changes, accessibility and interrupted writes. |
+| Verification | See [test procedure](TESTING.md). Track installer lifecycle results in the Windows workflow for each commit. |
+
+See [upgrade instructions](../README.md).

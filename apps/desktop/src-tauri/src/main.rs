@@ -1,0 +1,21 @@
+fn main() {
+    let browser = std::env::args_os().any(|arg| arg == "--browser")
+        || std::env::current_exe()
+            .ok()
+            .and_then(|p| {
+                p.file_name()?
+                    .to_str()
+                    .map(|n| n.starts_with("Enavue Browser"))
+            })
+            .unwrap_or(false);
+    if browser {
+        if let Err(error) = enavue_invoicing::browser::run() {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+        return;
+    }
+    enavue_invoicing::builder(None)
+        .run(tauri::generate_context!())
+        .expect("Unable to start Enavue Invoicing");
+}

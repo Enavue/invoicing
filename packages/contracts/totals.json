@@ -1,0 +1,22 @@
+[
+  {
+    "quantityThousandths": 1125,
+    "unitMinor": 1000,
+    "discountBps": 1000,
+    "taxBps": 1800,
+    "grossMinor": 1125,
+    "netMinor": 1012,
+    "taxMinor": 182,
+    "totalMinor": 1194
+  },
+  {
+    "quantityThousandths": 5,
+    "unitMinor": 100,
+    "discountBps": 0,
+    "taxBps": 0,
+    "grossMinor": 1,
+    "netMinor": 1,
+    "taxMinor": 0,
+    "totalMinor": 1
+  }
+]

@@ -1,0 +1,76 @@
+{
+  "id": "enavueReview0001",
+  "name": "Enavue · Payment review",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "inbox",
+      "name": "Receive reminder",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "enavue-review",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "enavue-review",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      }
+    },
+    {
+      "id": "task",
+      "name": "Prepare review task",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "event",
+              "name": "eventId",
+              "type": "string",
+              "value": "={{ $json.body.eventId }}"
+            },
+            {
+              "id": "state",
+              "name": "state",
+              "type": "string",
+              "value": "review"
+            },
+            {
+              "id": "summary",
+              "name": "task",
+              "type": "string",
+              "value": "=Review {{ $json.body.number }} due {{ $json.body.due }} · {{ $json.body.currency }} {{ ($json.body.balance / 100).toFixed(2) }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Receive reminder": {
+      "main": [
+        [
+          {
+            "node": "Prepare review task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

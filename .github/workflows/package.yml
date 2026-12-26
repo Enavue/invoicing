@@ -1,0 +1,36 @@
+name: Windows candidate
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.24.0
+      - run: npx --yes npm@11.21.3 ci
+      - run: npm run check
+      - run: cargo test --locked
+        working-directory: apps/desktop/src-tauri
+      - run: npm run tauri -w apps/desktop -- build --bundles nsis
+      - name: Collect unsigned artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory candidate
+          $version=(Get-Content apps/desktop/package.json -Raw|ConvertFrom-Json).version
+          Copy-Item apps/desktop/src-tauri/target/release/bundle/nsis/*.exe candidate/
+          foreach ($name in 'Enavue Browser','Enavue Invoicing'){
+            Copy-Item apps/desktop/src-tauri/target/release/enavue-invoicing.exe "candidate/$name $version.exe"
+          }
+          Get-ChildItem candidate/*.exe | ForEach-Object { "$((Get-FileHash $_.FullName).Hash)  $($_.Name)" } | Set-Content candidate/SHA256SUMS.txt
+      - name: Check installer lifecycle
+        run: ./infrastructure/test-installer.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-windows-candidate
+          path: candidate
+          if-no-files-found: error
+          retention-days: 7

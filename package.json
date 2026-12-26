@@ -1,0 +1,20 @@
+{
+  "name": "enavue-invoicing",
+  "private": true,
+  "workspaces": [
+    "apps/desktop"
+  ],
+  "scripts": {
+    "dev": "npm run build && npm run tauri -w apps/desktop -- dev",
+    "web": "npm run build && cargo run --locked --manifest-path apps/desktop/src-tauri/Cargo.toml -- --browser",
+    "preview": "npm run dev -w apps/desktop",
+    "build": "npm run build -w apps/desktop",
+    "test": "npm test -w apps/desktop",
+    "lint": "npm run lint -w apps/desktop",
+    "check": "npm run lint && npm test && npm run build",
+    "desktop:build": "npm run tauri -w apps/desktop -- build --no-bundle"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.0.0"
+  }
+}
