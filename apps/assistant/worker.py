@@ -39,8 +39,15 @@ def extract(encoded):
         mode = "Local OCR"
     if not text.strip() or len(text) > 24000:
         return {"error": "No readable text or too much content. Try a clear, smaller page."}
+    return fields(text, mode)
+
+
+def fields(text, mode):
     # Only suggest an explicit total. Never combine multiple amounts or infer tax.
-    totals = re.findall(r"(?im)^[ \t]*(?:grand\s+)?total(?:\s+amount)?\s*:?\s*(PKR|USD|EUR|GBP|AED|SAR)?\s*([0-9]{1,12}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)[ \t]*\r?$", text)
+    totals = re.findall(
+        r"(?im)^[ \t]*(?:grand\s+)?total(?:\s+amount)?\s*:?\s*"
+        r"([A-Z]{3})?\s*((?:[0-9]{1,12}|[0-9]{1,3}(?:,[0-9]{3}){1,3})"
+        r"(?:\.[0-9]{1,2})?)[ \t]*\r?$", text)
     currency, amount = totals[0] if len(totals) == 1 else ("", "")
     ref = re.search(r"(?i)\b(?:INV|QUO)[-][A-Z0-9-]{1,35}\b", text)
     return dict(text=text, mode=mode, amount=amount.replace(",", ""),

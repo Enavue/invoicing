@@ -32,3 +32,5 @@ __pycache__/
 *.msi
 *.user
 .vs/
+.local-tools/
+project-brief.txt

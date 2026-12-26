@@ -1,5 +1,11 @@
 import { expect, test } from "vitest";
-import { reminders, calendar } from "./Automation";
+import { reminders, calendar, draftPrice } from "./Automation";
+test("an extracted total requires a matching currency before use", () => {
+  expect(draftPrice("25.00", "EUR", "EUR")).toBe("25.00");
+  expect(draftPrice("25.00", "", "EUR")).toBe("0");
+  expect(draftPrice("25.00", "USD", "EUR")).toBe("0");
+  expect(draftPrice("", "EUR", "EUR")).toBe("0");
+});
 import type { Doc } from "./sales";
 const doc = {
   id: "a1",

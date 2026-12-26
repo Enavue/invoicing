@@ -71,7 +71,12 @@ test("validates and saves a new business with the selected currency", async () =
   await user.click(submit);
   await user.click(await screen.findByText("Continue"));
   await user.click(await screen.findByText("Create workspace"));
-  await screen.findByText("Invoiced", { selector: ".metrics p" });
+  // The first dashboard navigation loads the sales chunk on demand.
+  await screen.findByText(
+    "Invoiced",
+    { selector: ".metrics p" },
+    { timeout: 15000 },
+  );
   expect(invoke).toHaveBeenCalledWith("save_workspace", {
     input: {
       name: "Test Studio",

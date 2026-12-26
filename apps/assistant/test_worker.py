@@ -2,12 +2,21 @@ import base64
 import io
 import os
 import unittest
-from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
-from worker import extract, insights, handoff
+from worker import extract, fields, insights, handoff
 
 
 class Assistant(unittest.TestCase):
+    def test_review_fields(self):
+        document = "INV-123\nSubtotal 1000\nGrand Total: CAD 1,025.50\n"
+        result = fields(document, "PDF text")
+        self.assertEqual(result["currency"], "CAD")
+        self.assertEqual(result["reference"], "INV-123")
+        self.assertEqual(result["amount"], "1025.50")
+        self.assertEqual(fields(document + "Total USD 90", "PDF text")["amount"], "")
+        self.assertEqual(fields("Total 120.00", "Local OCR")["currency"], "")
+        self.assertEqual(fields("Total 1234,000", "Local OCR")["amount"], "")
+
     def test_anomaly(self):
         rows = [[str(i), 10000+i, 0, 0] for i in range(30)]
         rows.append(["late", 500000, 500000, 60])

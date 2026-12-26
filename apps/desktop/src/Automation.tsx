@@ -59,6 +59,13 @@ function schedule(d: Doc) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
+export function draftPrice(
+  amount: string,
+  detected: string,
+  workspace: string,
+) {
+  return detected && detected === workspace && amount ? amount : "0";
+}
 type Scan = {
   amount: string;
   currency: string;
@@ -253,9 +260,10 @@ export function Automation({ a }: { a: Actions }) {
               ) : (
                 <>
                   <p>
-                    Check the currency, amount and tax. A new line uses the
-                    total with zero added tax. Nothing is saved until you review
-                    the draft.
+                    {scan.currency && scan.amount
+                      ? "Check the amount and tax. The line uses the total with zero added tax."
+                      : "Enter the amount manually. The document needs a single total with a matching currency."}{" "}
+                    Nothing is saved until you review the draft.
                   </p>
                   <button
                     disabled={!!busy}
@@ -265,7 +273,11 @@ export function Automation({ a }: { a: Actions }) {
                         type: "draft",
                         kind: "Invoice",
                         scan: {
-                          price: scan.amount || "0",
+                          price: draftPrice(
+                            scan.amount,
+                            scan.currency,
+                            currency,
+                          ),
                           reference: scan.reference,
                         },
                       })
