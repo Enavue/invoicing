@@ -149,6 +149,32 @@ async fn command(State(host): State<Host>, Json(call): Json<Call>) -> Response {
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
 }
+pub(crate) fn demo_window(root: PathBuf) -> money::Result<()> {
+    let listener = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
+        .map_err(|_| "Cannot start demo listener.")?;
+    listener
+        .set_nonblocking(true)
+        .map_err(|_| "Cannot start demo listener.")?;
+    let host = Host::new(
+        listener.local_addr().map_err(|_| "No local address.")?,
+        root,
+    );
+    let url = host.url();
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|_| "Cannot start demo runtime.")?;
+    let socket = {
+        let _enter = runtime.enter();
+        tokio::net::TcpListener::from_std(listener).map_err(|_| "Cannot open demo listener.")?
+    };
+    std::thread::spawn(move || {
+        runtime.block_on(async move {
+            let _ = axum::serve(socket, host.router()).await;
+        })
+    });
+    open::that(url).map_err(|_| "Unable to open the default browser.")
+}
 pub fn run() -> std::io::Result<()> {
     let root = dirs::data_local_dir()
         .ok_or_else(|| std::io::Error::other("Local application folder unavailable"))?

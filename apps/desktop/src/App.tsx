@@ -282,6 +282,12 @@ export function App() {
                 <button onClick={() => go("settings")}>Review backups</button>
               </div>
             )}
+          {query.data?.demo && (
+            <p role="note" className="tools">
+              Temporary demo · Use sample data only. Closing the desktop window
+              discards this session.
+            </p>
+          )}
           <Suspense fallback={<p role="status">Loading page…</p>}>
             {restored ? (
               <section className="tools">
@@ -297,6 +303,18 @@ export function App() {
                 <h2>Unable to open your workspace</h2>
                 <button className="primary" onClick={() => query.refetch()}>
                   Retry
+                </button>
+              </section>
+            ) : query.data?.demo &&
+              ["cloud", "license", "settings"].includes(path) ? (
+              <section className="empty">
+                <h2>Temporary workspace</h2>
+                <p>
+                  Use the regular app for cloud accounts, licenses and backup
+                  settings.
+                </p>
+                <button onClick={() => go("dashboard")}>
+                  Back to dashboard
                 </button>
               </section>
             ) : path === "license" ? (

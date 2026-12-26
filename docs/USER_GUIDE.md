@@ -1,8 +1,14 @@
-# Using Enavue Invoicing 0.7.0
+# Using Enavue Invoicing 0.7.1
 
 See [plans, device activation and offline access](LICENSING.md) for feature availability. Starter is the default.
 
 See [Cloud sync](CLOUD.md) for registration, membership, uploads and conflict review.
+
+## Try a temporary business
+
+Open Start Temporary Demo.cmd or run the executable with `--demo --browser`. Keep the desktop open. The demo starts with PKR 92,000 outstanding. Record a payment on INV-00010 and check the balance in the other window. Review the overdue INV-00009 under Automation. Select Analyze invoices to compare the sample records.
+
+Each launch creates a different temporary folder. The app discards the folder after normal desktop exit. Close the browser tab as well. Downloads, calendar imports, externally shared records and files left after a crash can persist. Use only sample data. Cloud sync, licensing and backup settings are unavailable in this mode.
 
 ## Send your first invoice
 
@@ -15,7 +21,7 @@ See [Cloud sync](CLOUD.md) for registration, membership, uploads and conflict re
 
 ## Open the same business in both windows
 
-Double-click Enavue Browser 0.7.0.exe or choose Open browser in the desktop app. Keep the console open while working. The launcher picks a fresh local address each time. Reopen the launcher if the session ends. Avoid bookmarking or sharing session links. Port 1420 is a development preview.
+Double-click Enavue Browser 0.7.1.exe or choose Open browser in the desktop app. Keep the console open while working. The launcher picks a fresh local address each time. Reopen the launcher if the session ends. Avoid bookmarking or sharing session links. Port 1420 is a development preview.
 
 Both windows use %LOCALAPPDATA%\com.enavue.invoicing\workspace.sqlite3 on this PC. Visible windows check for changes every four seconds and on focus. While editing, finish or cancel your changes to refresh. If another window saved first, review its changes before reapplying your edit. After a lost connection, check existing records before repeating a payment.
 

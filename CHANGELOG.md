@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1 · Evaluation build
+
+- Add an isolated, temporary business shared by the desktop and browser.
+- Exercise installer retention with populated SQLite records and add release verification for timestamped Windows signatures.
+- Build the prior release separately in the manual candidate workflow to test version changes and rollback.
+
 ## 0.7.0 · Unreleased
 
 - Add due-invoice reminders and calendar export.

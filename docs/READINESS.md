@@ -1,4 +1,12 @@
-# Windows 0.6.0 release review
+# Windows 0.7.1 candidate
+
+Run the portable demo before using real records. Production publication remains gated. Windows CI validates a populated synthetic SQLite file before and after an installer upgrade and uninstall. The standard workflow uses a metadata fixture. The manual Windows candidate workflow separately builds the pinned 0.7.0 baseline and checks reinstalling it after uninstall. This verifies file retention. Separately check opening a restored snapshot in the earlier application before approving a rollback.
+
+Use PowerShell 7 and infrastructure/verify-release.ps1 before distributing an externally signed installer. Supply the Installer path, Sha256, PublisherCertificateSha256 and ExpectedVersion (four components) from an independently trusted release record. This check requires a valid timestamped Authenticode signature, pinned certificate, matching product, version and file digest. No installer is run. Unsigned development builds are expected to fail. The internal NSIS check below applies before publisher signing.
+
+Production still needs publisher credentials, the matching license issuer, staged email and infrastructure verification, accessibility and physical printer testing, independent security review and owner approval.
+
+# Historical Windows 0.6.0 release review
 
 This unsigned candidate is for synthetic evaluation on Windows x64 with WebView2. Keep previous executables and a verified pre-upgrade snapshot. Follow the [first invoice guide](USER_GUIDE.md).
 

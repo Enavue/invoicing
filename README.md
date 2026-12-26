@@ -2,11 +2,15 @@
 
 Offline-first invoicing for Windows. Create a quote, turn it into an invoice, record payments and export a PDF from the same local workspace.
 
-**0.7.0 in development** · Windows x64 · React, TypeScript, Tauri, Rust and SQLite
+**0.7.1 evaluation build** · Windows x64 · React, TypeScript, Tauri, Rust and SQLite
 
 [First invoice](docs/USER_GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 > Use synthetic data for evaluation. Local workspace files are unencrypted. The [previous release review](docs/READINESS.md) covers 0.6.0. This source snapshot has no signed installer.
+
+## Temporary demo
+
+Extract the portable archive and run **Start Temporary Demo.cmd**. The desktop and browser open the same disposable workspace. Use **Automation** to review two outstanding invoices, run analysis or try a sample invoice. Closing the desktop ends browser access. See the [verification and release gates](docs/READINESS.md).
 
 ## Choose a workflow
 

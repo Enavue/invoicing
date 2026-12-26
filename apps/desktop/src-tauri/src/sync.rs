@@ -83,6 +83,9 @@ fn stage(data: &Value) -> Result<Database> {
     Ok(src)
 }
 pub fn run(db: &mut Database, input: Value) -> Result<Value> {
+    if crate::store::is_demo(&db.0) {
+        return Err("Cloud sync is disabled in the temporary demo.");
+    }
     let action = input["action"].as_str().ok_or(ERR)?;
     if action == "link" {
         sql(db.0.execute(

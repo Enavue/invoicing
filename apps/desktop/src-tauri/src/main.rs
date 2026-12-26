@@ -1,4 +1,11 @@
 fn main() {
+    if std::env::args_os().any(|a| a == "--demo") {
+        if let Err(error) = enavue_invoicing::demo::launch() {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     let browser = std::env::args_os().any(|arg| arg == "--browser")
         || std::env::current_exe()
             .ok()

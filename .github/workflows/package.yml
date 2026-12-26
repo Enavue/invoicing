@@ -14,6 +14,8 @@ jobs:
       - run: npx --yes npm@11.21.3 ci
       - run: npm run check
       - run: cargo test --locked
+        env:
+          ENAVUE_FIXTURE_DIR: ${{ runner.temp }}
         working-directory: apps/desktop/src-tauri
       - run: npm run tauri -w apps/desktop -- build --bundles nsis
       - name: Collect unsigned artifacts
@@ -25,7 +27,20 @@ jobs:
           foreach ($name in 'Enavue Browser','Enavue Invoicing'){
             Copy-Item apps/desktop/src-tauri/target/release/enavue-invoicing.exe "candidate/$name $version.exe"
           }
+          Copy-Item 'Start Temporary Demo.cmd' candidate/
           Get-ChildItem candidate/*.exe | ForEach-Object { "$((Get-FileHash $_.FullName).Hash)  $($_.Name)" } | Set-Content candidate/SHA256SUMS.txt
+      - name: Check out the 0.7.0 baseline separately
+        uses: actions/checkout@v4
+        with:
+          ref: dd08ad1c52fee19a854716bf78e2ec1d2be080b3
+          path: previous
+          persist-credentials: false
+      - name: Build previous installer for upgrade and rollback
+        working-directory: previous
+        run: |
+          npx --yes npm@11.21.3 ci
+          if ($LASTEXITCODE) { exit 1 }
+          npm run tauri -w apps/desktop -- build --bundles nsis
       - name: Check installer lifecycle
         run: ./infrastructure/test-installer.ps1
       - uses: actions/upload-artifact@v4

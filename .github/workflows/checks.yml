@@ -32,6 +32,8 @@ jobs:
       - run: cargo clippy --locked --all-targets -- -D warnings
         working-directory: apps/desktop/src-tauri
       - run: cargo test --locked
+        env:
+          ENAVUE_FIXTURE_DIR: ${{ runner.temp }}
         working-directory: apps/desktop/src-tauri
       - run: cargo test --locked --lib browser_workflow -- --ignored --nocapture
         working-directory: apps/desktop/src-tauri

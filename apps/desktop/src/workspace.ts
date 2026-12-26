@@ -30,7 +30,7 @@ export const request = details
     settings: z.record(z.string(), z.string()).optional(),
   })
   .strict();
-const profile = request.extend({ id: z.uuid() });
+const profile = request.extend({ id: z.uuid(), demo: z.boolean().optional() });
 export type Profile = z.infer<typeof profile>;
 export type Details = z.infer<typeof details>;
 export const key = ["workspace"] as const;

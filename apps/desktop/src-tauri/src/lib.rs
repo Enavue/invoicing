@@ -1,5 +1,6 @@
 mod assistant;
 pub mod browser;
+pub mod demo;
 #[tauri::command]
 async fn automation(app: AppHandle, input: Value) -> money::Result<Value> {
     tauri::async_runtime::spawn_blocking(move || assistant::run(&workspace(&app)?, input))
@@ -84,7 +85,10 @@ async fn revision(app: AppHandle) -> money::Result<Value> {
 }
 
 #[tauri::command]
-fn open_browser() -> money::Result<()> {
+fn open_browser(app: AppHandle) -> money::Result<()> {
+    if let Some(root) = &app.state::<DataRoot>().0 {
+        return browser::demo_window(root.clone());
+    }
     let exe = std::env::current_exe().map_err(|_| "Cannot find application.")?;
     let mut command = std::process::Command::new(exe);
     command.arg("--browser");

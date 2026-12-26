@@ -1,6 +1,6 @@
 [package]
 name = "enavue-invoicing"
-version = "0.7.0"
+version = "0.7.1"
 edition = "2021"
 publish = false
 
@@ -22,13 +22,13 @@ tokio = { version = "1", features = ["rt-multi-thread", "net", "time"] }
 open = "5"
 include_dir = "0.7"
 dirs = "7"
+tempfile = "3"
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
 windows = "0.62"
 
 [dev-dependencies]
-tempfile = "3"
 tower = {version="0.5",features= ["util"] }
 
 [profile.dev]

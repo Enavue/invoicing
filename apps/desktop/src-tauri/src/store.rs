@@ -7,6 +7,8 @@ pub struct Database(pub(crate) Connection);
 
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Profile {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    demo: Option<bool>,
     pub(crate) id: String,
     name: String,
     currency: String,
@@ -24,12 +26,20 @@ pub struct Save {
     settings: Option<serde_json::Value>,
 }
 
+pub fn is_demo(db: &Connection) -> bool {
+    db.path()
+        .and_then(|s| Path::new(s).parent())
+        .and_then(Path::file_name)
+        .is_some_and(|s| s.to_string_lossy().starts_with("EnavueDemo-"))
+}
+
 fn profile(db: &Connection) -> rusqlite::Result<Option<Profile>> {
     db.query_row(
         "SELECT id,name,currency,revision,settings FROM business WHERE singleton=1",
         [],
         |r| {
             Ok(Profile {
+                demo: is_demo(db).then_some(true),
                 id: r.get(0)?,
                 name: r.get(1)?,
                 currency: r.get(2)?,
