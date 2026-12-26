@@ -77,6 +77,10 @@ window.addEventListener("DOMContentLoaded", async () => {
       await click("Create first customer");
       await fill("input[name=name]", "Sample Client");
       await click("Save customer");
+      await until(
+        () => find(".first-invoice")?.textContent.includes("STEP 2 OF 3"),
+        "customer committed",
+      );
       find('nav a[href*="products"]').click();
       await click("New item");
       await fill("input[name=name]", "Consulting");
