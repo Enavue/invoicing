@@ -16,7 +16,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     const button = await until(
       () =>
         [...document.querySelectorAll("main button")].find(
-          (b) => b.textContent.trim() === label && !b.disabled,
+          (b) => b.textContent.trim() === label && b.matches(":enabled"),
         ),
       label,
     );
