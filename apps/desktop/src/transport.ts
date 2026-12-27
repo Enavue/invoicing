@@ -11,6 +11,11 @@ function connect() {
   return sessionStorage.getItem(session);
 }
 const access = connect();
+let unlockToken = "";
+export function setUnlockToken(value: string) {
+  unlockToken = value;
+}
+
 export const connected = native || !!access;
 
 export async function invoke<T>(
@@ -27,7 +32,8 @@ export async function invoke<T>(
       credentials: "omit",
       redirect: "error",
       signal: AbortSignal.timeout(
-        command === "automation" ||
+        command === "access" ||
+          command === "automation" ||
           command === "recovery" ||
           command === "backup"
           ? 180000
@@ -37,7 +43,10 @@ export async function invoke<T>(
         "Content-Type": "application/json",
         Authorization: "Bearer " + access,
       },
-      body: JSON.stringify({ command, args }),
+      body: JSON.stringify({
+        command,
+        args: { ...args, session: unlockToken },
+      }),
     });
   } catch {
     throw "Browser connection lost. Reopen Enavue Browser and check existing records before trying again.";

@@ -13,6 +13,9 @@ fn io<T, E>(r: std::result::Result<T, E>) -> Result<T> {
     r.map_err(|_| BUSY)
 }
 fn root(db: &Database) -> Result<&Path> {
+    if let Some((path, _)) = &db.1 {
+        return Ok(path);
+    }
     Path::new(db.0.path().ok_or(BUSY)?).parent().ok_or(BUSY)
 }
 fn config(root: &Path) -> Result<Connection> {
@@ -91,21 +94,26 @@ fn status(dir: &Path, c: &Connection) -> Result<Value> {
     }
     Ok(result)
 }
-pub fn start(dir: PathBuf) {
+pub fn start(dir: PathBuf, session: crate::access::Session) {
     std::thread::spawn(move || loop {
-        if crate::storage::check(&dir).is_ok()
+        if session.ready()
+            && crate::storage::check(&dir).is_ok()
             && dir.join("recovery.sqlite3").exists()
             && dir.join("workspace.sqlite3").exists()
             && crate::license::paid(&dir)
         {
-            if let Err(e) = tick(&dir) {
+            if let Err(e) = session.run(&dir, |db| tick_db(&dir, db)) {
                 eprintln!("Scheduled backup: {e}")
             }
         }
         std::thread::sleep(std::time::Duration::from_secs(60));
     });
 }
+#[cfg(test)]
 pub(crate) fn tick(dir: &Path) -> Result<()> {
+    tick_db(dir, &crate::open_at(dir)?)
+}
+fn tick_db(dir: &Path, db: &Database) -> Result<()> {
     let mut config = config(dir)?;
     // The sidecar write lock serializes timers in desktop and browser processes.
     let tx = io(config.transaction_with_behavior(TransactionBehavior::Immediate))?;
@@ -115,7 +123,7 @@ pub(crate) fn tick(dir: &Path) -> Result<()> {
         |r| r.get(0),
     ))?;
     if due {
-        let result = folder(dir, &tx).and_then(|path| crate::open_at(dir)?.snapshot(&path));
+        let result = folder(dir, &tx).and_then(|path| db.snapshot(&path));
         match result {
             Ok(_) => {
                 io(tx.execute("UPDATE plan SET last=unixepoch(),error=''", []))?;
@@ -148,7 +156,7 @@ pub fn run(db: &mut Database, input: Value) -> Result<Value> {
             io(std::fs::create_dir_all(path))?;
             if io(c.execute("UPDATE plan SET base=?1,folder=?2,hours=?3,last=0,error='',revision=revision+1 WHERE revision=?4",params![base,sub,hours,input["revision"].as_i64()]))?!=1{return Err("Backup preferences changed. Reload and retry.")}
             if hours > 0 {
-                tick(&dir)?
+                tick_db(&dir, db)?
             }
             status(&dir, &c)
         }
@@ -169,7 +177,7 @@ pub fn run(db: &mut Database, input: Value) -> Result<Value> {
                     .map_err(|_| INVALID)?
             };
             io(src.execute_batch("PRAGMA trusted_schema=OFF; BEGIN"))?;
-            let source = Database(src);
+            let source = Database(src, None);
             let canonical = io(Database::open(Path::new(":memory:")))?;
             let summary = validate(&source, &canonical).map_err(|_| INVALID)?;
             let stamp = db.revision()?;

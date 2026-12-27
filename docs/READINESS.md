@@ -1,4 +1,8 @@
-# Windows 0.8.0 candidate
+# Windows 0.9.0 candidate
+
+Workspace setup, migration, per-launcher sign-in and automatic locking are available for evaluation. Before production, independently review the storage format, test power loss and restore on another PC, measure performance at the workspace limit and verify publisher signatures.
+
+## Windows 0.8.0 candidate
 
 See the [Phase 8 audit](PHASE_8_AUDIT.md) for scope and open risks.
 

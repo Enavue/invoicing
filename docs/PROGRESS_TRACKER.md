@@ -1,5 +1,9 @@
 # Development status
 
+## 0.9.0 evaluation
+
+Both local launchers support [workspace login](USER_GUIDE.md#workspace-login) and encrypted storage. Each workspace has one shared password. Separate local operator roles and password rotation remain outstanding.
+
 ## 0.8.0 evaluation
 
 See the [phase audit](PHASE_8_AUDIT.md) for verified scope, outstanding release gates and portable encrypted copies.

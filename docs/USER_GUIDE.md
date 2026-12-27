@@ -1,8 +1,17 @@
-# Using Enavue Invoicing 0.8.0
+# Using Enavue Invoicing 0.9.0
 
 See [plans, device activation and offline access](LICENSING.md) for feature availability. Starter is the default.
 
 See [Cloud sync](CLOUD.md) for registration, membership, uploads and conflict review.
+
+## Workspace login
+
+1. Close older desktop versions and browser consoles. Keep a verified backup stored separately. Open **one** 0.9.0 launcher. The temporary demo uses disposable sample data and skips sign-in.
+2. Enter and confirm a unique workspace password of at least 12 characters. Save it in a password manager. Select **Encrypt and open**. A supported existing workspace gets an encrypted recovery copy in the local backups folder before replacement. Until setup finishes, your original database remains unencrypted.
+3. Open the other launcher and use the same password. A local password is independent of cloud authentication. It cannot be reset by email. Anyone with the password and a copy of the database can access it.
+4. Save changes and select **Lock** in each window before leaving. Each launcher locks independently after 15 minutes without interaction. Unsaved edits can be lost. Browser refresh requires unlocking again. Close the browser console to end its session.
+
+The encrypted workspace is limited to 64 MiB. Do not open it in an older app, edit it using SQLite utilities, or move storage while running. If setup stops, close any older app and resolve outstanding SQLite recovery before retrying. Never delete journal files manually. If you lose the login password, recovery requires a separately protected backup whose passphrase you know. Preserve the original folder and use a fresh installation for recovery.
 
 ## Shared local storage on Windows
 
@@ -18,7 +27,7 @@ Keep this folder private. Git ignores it, so deleting the checkout or cleaning i
 2. Wait for verification. Copy the resulting `.enavue` file to separate storage. Keep the passphrase separately in a password manager. There is no password reset for these files.
 3. To recover, put the file in the backup folder shown, refresh the list, choose it under **Saved backups**, enter the passphrase and select **Validate backup**. Confirm the business and document count. Close other windows before typing RESTORE. Restoring replaces current records. Existing businesses get a standard local safety copy.
 
-The limit is 64 MiB per workspace for this option. Only the manual encrypted copy is protected by the passphrase. Scheduled copies, standard snapshots, restore safety copies, exports and the live database remain readable to anyone with file access. Protect the Windows account and drive. Older versions cannot open the new format.
+**Create backup**, scheduled backups and restore safety copies use the workspace password. Their filenames start with Enavue-workspace-. **Create encrypted backup** lets you choose an independent passphrase. Keep one of these copies off the PC. Legacy SQLite copies, exported documents, downloaded cloud archives, device licensing and backup preferences are outside workspace encryption.
 
 ## Try a temporary business
 
@@ -37,9 +46,9 @@ Each launch creates a different temporary folder. The app discards the folder af
 
 ## Open the same business in both windows
 
-Double-click Enavue Browser 0.8.0.exe or choose Open browser in the desktop app. Keep the console open while working. The launcher picks a fresh local address each time. Reopen the launcher if the session ends. Avoid bookmarking or sharing session links. Port 1420 is a development preview.
+Double-click Enavue Browser 0.9.0.exe or choose Open browser in the desktop app. Keep the console open while working. The launcher picks a fresh local address each time. Reopen the launcher if the session ends. Avoid bookmarking or sharing session links. Port 1420 is a development preview.
 
-Both windows use %LOCALAPPDATA%\com.enavue.invoicing\workspace.sqlite3 on this PC. Visible windows check for changes every four seconds and on focus. While editing, finish or cancel your changes to refresh. If another window saved first, review its changes before reapplying your edit. After a lost connection, check existing records before repeating a payment.
+With default storage both windows use %LOCALAPPDATA%\com.enavue.invoicing\workspace.sqlite3 on this PC. Visible windows check for changes every four seconds and on focus. While editing, finish or cancel your changes to refresh. If another window saved first, review its changes before reapplying your edit. After a lost connection, check existing records before repeating a payment.
 
 ## Review activity and back up
 
@@ -49,9 +58,9 @@ Use Closing status in Invoice summary, Receivables or Overdue for payment status
 
 ## Schedule and restore backups
 
-1. In Settings, select Local or Documents, optionally enter a subfolder and choose Off, Hourly, Daily or Weekly. Save backup preferences. Enabling a schedule takes a copy immediately. The timer checks every minute while the desktop app or browser launcher is running. Missed runs catch up once on launch.
+1. In Settings, select Local or Documents, optionally enter a subfolder and choose Off, Hourly, Daily or Weekly. Save backup preferences. Enabling a schedule takes a copy immediately. The timer checks every minute while a client is unlocked. Missed runs catch up on the next timer check after login.
 2. Create backup takes a manual snapshot of saved records. Check the verified path. Copies are retained until you remove them yourself. Protect the readable database, exports and backups. On default storage, Documents may be synced by Windows. Keep a separate protected copy off this PC.
-3. Save edits and close other windows. To use an external snapshot, copy the original Enavue-*.sqlite3 file into the folder shown and refresh the list. Use only trusted Enavue backups. Choose a backup and select Validate backup. Review the business, document count and payment count.
+3. Save edits and close other windows. To use an external snapshot, copy the original Enavue-*.enavue or legacy Enavue-*.sqlite3 file into the folder shown and refresh the list. Use only trusted Enavue backups. Choose a backup and select Validate backup. Review the business, document count and payment count.
 4. Restoring replaces the current records. Type RESTORE and select Restore workspace only if you intend to replace those records. Existing workspaces require the same business ID. Enavue takes a safety copy in the default Local folder before replacement. Keep the window open until the result appears, then reopen the workspace. If validation expires because records changed, review the latest records and validate again.
 5. To undo a restore, choose Local with no subfolder, save the location and validate the safety copy. Numbering remains above previously issued numbers on this PC. On a fresh installation use Recover a previous workspace before creating a new business. Only schema v2 snapshots are supported here. The backup plan stays on this device.
 

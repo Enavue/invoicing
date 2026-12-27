@@ -18,7 +18,7 @@ const page = await browser.newPage({
   viewport: { width: 1320, height: 900 },
   acceptDownloads: true,
 });
-page.setDefaultTimeout(15000);
+page.setDefaultTimeout(45000);
 page.on("pageerror", (e) => console.error(e.message));
 const click = async (name) =>
   page.getByRole("button", { name, exact: true }).click();
@@ -37,7 +37,23 @@ async function exported(button, ext, output) {
   else assert.ok(result.suggestedFilename().endsWith("." + ext));
 }
 try {
+  const password = "test-" + crypto.randomUUID();
+  async function unlock() {
+    await field("phrase").fill(password);
+    await click("Unlock");
+    await page
+      .getByRole("button", { name: "Lock workspace" })
+      .waitFor({ timeout: 60000 });
+  }
   await page.goto(url);
+  await field("phrase").fill(password);
+  await field("confirm").fill(password);
+  await click("Encrypt and open");
+  await page
+    .getByRole("button", { name: "Lock workspace" })
+    .waitFor({ timeout: 60000 });
+  await click("Lock workspace");
+  await unlock();
   const code = process.env.ENAVUE_TEST_LICENSE;
   await page.getByRole("link", { name: "License", exact: true }).click();
   await page.getByText("Subscription · Starter").waitFor();
@@ -46,6 +62,7 @@ try {
     await click("Activate or refresh");
     await page.getByText("Activation verified.").waitFor();
     await page.reload();
+    await unlock();
     await page.getByText("Subscription · Business").waitFor();
   }
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
@@ -71,6 +88,7 @@ try {
     .getByRole("button", { name: "Issue invoice", exact: true })
     .waitFor();
   await page.reload();
+  await unlock();
   await page.getByText(/STEP 3 OF 3/).waitFor();
   await click("Review draft");
   await click("Issue invoice");
@@ -110,6 +128,7 @@ try {
     .waitFor();
   await page.pdf({ path: join(out, "receipt.pdf"), preferCSSPageSize: true });
   await page.reload();
+  await unlock();
   await page
     .locator(".metrics")
     .getByText(/125.00/)
@@ -191,7 +210,7 @@ try {
   if (managed)
     assert.ok(
       (await readdir(join(root, "backups"))).some((name) =>
-        name.endsWith(".sqlite3"),
+        name.endsWith(".enavue"),
       ),
     );
   console.log("Manual backup verified.");
@@ -206,7 +225,7 @@ try {
     const encrypted = page
       .getByLabel("Saved backups")
       .locator("option")
-      .filter({ hasText: /.enavue$/ });
+      .filter({ hasText: /^Enavue-[0-9a-f].*\.enavue$/ });
     await page
       .getByLabel("Saved backups")
       .selectOption({ label: await encrypted.innerText() });
@@ -258,6 +277,7 @@ try {
     }
     await page.getByRole("link", { name: "Settings", exact: true }).click();
     await page.getByLabel("Saved backups").selectOption({ index: 1 });
+    await page.getByLabel("Unlock backup").fill(password);
     await click("Validate backup");
     await page.getByText(/Verified · Northwind/).waitFor();
     await page.getByLabel("Type RESTORE to confirm").fill("RESTORE");

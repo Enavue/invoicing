@@ -14,16 +14,9 @@ fn main() {
                 .unwrap();
             assert!(status.success(), "desktop smoke failed at {phase}");
             assert!(temp.path().join(phase).is_file());
-            let db = rusqlite::Connection::open_with_flags(
-                temp.path().join("workspace.sqlite3"),
-                rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
-            )
-            .unwrap();
-            let count: i64 = db.query_row(
-                "SELECT count(*) FROM business WHERE name='Synthetic Test Studio' AND currency='EUR' AND revision=1",
-                [], |row| row.get(0),
-            ).unwrap();
-            assert_eq!(count, 1);
+            let encrypted = std::fs::read(temp.path().join("workspace.sqlite3")).unwrap();
+            assert!(encrypted.starts_with(b"ENVLIVE1"));
+            assert!(!encrypted.windows(21).any(|w| w == b"Synthetic Test Studio"));
             let files = std::fs::read_dir(temp.path().join("exports"))
                 .unwrap()
                 .collect::<Vec<_>>();

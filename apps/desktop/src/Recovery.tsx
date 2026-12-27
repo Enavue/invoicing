@@ -79,9 +79,10 @@ export function Recovery({
     <section className="tools recovery">
       <h2>Backup & restore</h2>
       <p>
-        Standard and scheduled copies are unencrypted. Keep a protected copy on
-        separate storage. On managed storage, Documents is a subfolder of
-        backups. Otherwise Windows may sync Documents.
+        Workspace backups use your login password. Older SQLite copies may be
+        unencrypted. Keep a protected copy on separate storage. On managed
+        storage, Documents is a subfolder of backups. Otherwise Windows may sync
+        Documents.
       </p>
       <fieldset disabled={busy}>
         <form
@@ -143,7 +144,7 @@ export function Recovery({
           <>
             <p>
               Saving a schedule creates a copy immediately. It runs while either
-              app is open and catches up on launch. Last scheduled copy ·{" "}
+              app is unlocked and catches up after login. Last scheduled copy ·{" "}
               {plan.last ?? "None"}
             </p>
             <button
@@ -166,8 +167,8 @@ export function Recovery({
             <h3>Encrypted backup</h3>
             <p>
               Protect a separate copy of saved records with a unique passphrase.
-              Store it safely. Lost passphrases cannot be recovered. The live
-              database stays unencrypted.
+              Store it safely. Lost passphrases cannot be recovered. This
+              password applies only to the separate copy.
             </p>
             <form
               className="choices"

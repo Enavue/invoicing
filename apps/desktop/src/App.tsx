@@ -250,6 +250,18 @@ export function App() {
                     ? "Local storage"
                     : "Shared local storage"}
           </div>
+          {connected && !query.data?.demo && (
+            <button
+              aria-label="Lock workspace"
+              title="Lock workspace"
+              onClick={() => {
+                if (canLeave())
+                  window.dispatchEvent(new Event("workspace-lock"));
+              }}
+            >
+              <KeyRound size={18} /> Lock
+            </button>
+          )}
           <button
             aria-label={dark ? "Light theme" : "Dark theme"}
             onClick={() => {

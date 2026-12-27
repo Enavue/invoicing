@@ -1,5 +1,13 @@
 # Threat model and controls
 
+## 0.9.0 local login and encrypted workspace
+
+A launcher has one local operator and holds the derived key only for an unlocked session. The renderer asks the native host for setup or login. The browser also needs a random in-memory unlock token in addition to the launch credential. The native host checks session expiry and uses a short delay after incorrect passwords. The UI sends activity on interaction rather than background ledger polls. A lock applies to its own launcher. Temporary demos use isolated plaintext sample data.
+
+The workspace uses the existing ring dependency with AES-256-GCM, a 16-byte random salt and PBKDF2-HMAC-SHA256 with 600,000 iterations. Each write uses a fresh 12-byte nonce. The authenticated format identifier is ENVLIVE1 for active storage and ENAVUE01 for backups. The filename stays workspace.sqlite3 for continuity. A per-directory file lock serializes new client operations. The host opens an authenticated snapshot in memory, runs SQLite transactions there and verifies staged encrypted writes before replacing the prior file. The added read and write cost scales with the entire database. The cap is 64 MiB.
+
+A verified copy cannot detect rollback to an older authentic file. This design does not secure a compromised account, memory dumps, swap, browser extensions, deleted sectors, unencrypted historical snapshots, exports, licensing metadata, backup settings or cloud data. Never share launch URLs. Keep Windows drive protection enabled. This is an evaluation feature pending independent review. Earlier sections below describe previous builds.
+
 ## Phase 8 portable copies
 
 The optional .enavue file contains ENAVUE01, a random 16-byte salt, a random 12-byte nonce and AES-256-GCM ciphertext with its authentication tag. The version is authenticated as associated data. The native host uses ring for randomness, PBKDF2-HMAC-SHA256 with 600,000 iterations and authenticated encryption. It reopens and validates the staged encrypted file before publishing it. Decryption uses an in-memory SQLite connection and the usual restore checks. The app does not intentionally persist passphrases. Plaintext and keys exist in process memory. This feature does not defend against a compromised account, browser extension, paging, a weak passphrase or loss of the only disk.

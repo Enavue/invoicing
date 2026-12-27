@@ -12,12 +12,12 @@ use std::{
     path::Path,
 };
 
-const MAGIC: &[u8; 8] = b"ENAVUE01";
-const LIMIT: usize = 64 * 1024 * 1024;
+pub(crate) const MAGIC: &[u8; 8] = b"ENAVUE01";
+pub(crate) const LIMIT: usize = 64 * 1024 * 1024;
 const INVALID: &str = "Cannot unlock backup. Check the passphrase and file.";
 const FAILED: &str = "Cannot create encrypted backup. Check storage space and permissions.";
-const LARGE: &str = "Encrypted backup limit is 64 MiB. Use a standard backup.";
-fn key(input: &Value, salt: &[u8]) -> Result<aead::LessSafeKey> {
+const LARGE: &str = "Encrypted backup limit is 64 MiB. Archive records before continuing.";
+pub(crate) fn key(input: &Value, salt: &[u8]) -> Result<aead::LessSafeKey> {
     let phrase = input["phrase"]
         .as_str()
         .filter(|s| s.trim().chars().count() >= 12 && s.len() <= 512)
@@ -70,7 +70,7 @@ pub fn save(db: &mut Database, folder: &Path, input: &Value) -> Result<Value> {
     }
     file.as_file().sync_all().map_err(|_| FAILED)?;
     drop(bytes);
-    let source = Database(open(file.path(), input)?);
+    let source = Database(open(file.path(), input)?, None);
     let canonical = Database::open(Path::new(":memory:")).map_err(|_| FAILED)?;
     crate::recovery::validate(&source, &canonical)?;
     let path = folder.join(format!("Enavue-{}.enavue", uuid::Uuid::new_v4()));

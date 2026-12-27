@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 · Evaluation build
+
+- Set a local password on first launch to encrypt the live workspace and new automatic, manual and restore safety snapshots.
+- Unlock each launcher independently, lock manually or leave idle for 15 minutes.
+- Check migration safety, tamper detection, wrong passwords, reopen, backup recovery and shared changes in tests.
+
 ## 0.8.0 · Evaluation build
 
 - Create and restore passphrase-protected portable backups from desktop and browser.

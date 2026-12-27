@@ -3,7 +3,10 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 use uuid::Uuid;
 
-pub struct Database(pub(crate) Connection);
+pub struct Database(
+    pub(crate) Connection,
+    pub(crate) Option<(std::path::PathBuf, std::sync::Arc<crate::access::Key>)>,
+);
 
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Profile {
@@ -62,6 +65,9 @@ impl Database {
         self.snapshot(&folder)
     }
     pub(crate) fn snapshot(&self, folder: &Path) -> Result<String, &'static str> {
+        if let Some((_, key)) = &self.1 {
+            return key.snapshot(&self.0, folder);
+        }
         std::fs::create_dir_all(folder).map_err(|_| "Cannot create local backup folder.")?;
         let stamp: String = self
             .0
@@ -108,7 +114,7 @@ impl Database {
         // Existing v2 databases may predate the optional sync table.
         if current == 2 && db.table_exists(None, "sync_state")? {
             profile(&db)?;
-            return Ok(Self(db));
+            return Ok(Self(db, None));
         }
         if current == 1 {
             let backup = path.with_file_name(format!("before-v2-{}.sqlite3", Uuid::new_v4()));
@@ -132,7 +138,7 @@ impl Database {
         tx.execute_batch("CREATE TABLE IF NOT EXISTS sync_state(singleton INTEGER PRIMARY KEY CHECK(singleton=1),device TEXT NOT NULL, remote INTEGER NOT NULL DEFAULT 0, ack INTEGER NOT NULL DEFAULT 0, conflict INTEGER NOT NULL DEFAULT 0) STRICT;")?;
         profile(&tx)?;
         tx.commit()?;
-        Ok(Self(db))
+        Ok(Self(db, None))
     }
 
     pub fn read(&self) -> Result<Option<Profile>, &'static str> {

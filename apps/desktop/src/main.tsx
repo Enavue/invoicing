@@ -4,6 +4,7 @@ import { HashRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
+import { Gate } from "./Gate";
 import { App } from "./App";
 const client = new QueryClient({
   defaultOptions: {
@@ -19,7 +20,9 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={client}>
       <HashRouter>
-        <App />
+        <Gate>
+          <App />
+        </Gate>
       </HashRouter>
     </QueryClientProvider>
   </StrictMode>,

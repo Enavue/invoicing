@@ -38,6 +38,15 @@ window.addEventListener("DOMContentLoaded", async () => {
     await delay(70);
   }
   try {
+    await fill('[name="phrase"]', "synthetic-test-workspace");
+    if (window.createProfile)
+      await fill('[name="confirm"]', "synthetic-test-workspace");
+    await click(window.createProfile ? "Encrypt and open" : "Unlock");
+    await until(
+      () => find('button[aria-label="Lock workspace"]'),
+      "workspace login",
+      500,
+    );
     if (window.createProfile) {
       if (window.paidCode) {
         (

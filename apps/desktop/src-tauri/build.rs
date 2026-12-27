@@ -4,6 +4,7 @@ fn main() {
         tauri_build::AppManifest::new().commands(&[
             "read_workspace",
             "save_workspace",
+            "access",
             "automation",
             "ledger",
             "post",

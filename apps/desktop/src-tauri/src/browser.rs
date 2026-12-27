@@ -22,6 +22,7 @@ struct Host {
     authority: String,
     bearer: String,
     root: PathBuf,
+    session: Option<crate::access::Session>,
     pinned: bool,
     slots: Arc<tokio::sync::Semaphore>,
 }
@@ -35,6 +36,7 @@ impl Host {
                 Uuid::new_v4().simple(),
                 Uuid::new_v4().simple()
             ),
+            session: None,
             pinned: false,
             root,
             slots: Arc::new(tokio::sync::Semaphore::new(8)),
@@ -112,7 +114,16 @@ fn dispatch(host: Host, call: Call) -> money::Result<Value> {
     if host.pinned {
         crate::storage::check(&host.root)?;
     }
-    let db = || crate::open_at(&host.root);
+    let token = Some(call.args["session"].as_str().unwrap_or(""));
+    if call.command == "access" {
+        return match &host.session {
+            Some(session) => session.command(&host.root, call.args["input"].clone(), token),
+            None => Ok(json!("demo")),
+        };
+    }
+    if let Some(session) = &host.session {
+        session.authorize(token)?;
+    }
     let parse_error = |_: serde_json::Error| "Check the submitted values.";
     let args = call.args;
     crate::license::guard(
@@ -124,24 +135,29 @@ fn dispatch(host: Host, call: Call) -> money::Result<Value> {
             &args["input"]
         },
     )?;
-    match call.command.as_str() {
+    let operation = |db: &mut crate::store::Database| match call.command.as_str() {
         "entitlement" => crate::license::command(&host.root, args["input"].clone()),
-        "read_workspace" => Ok(json!(db()?.read()?)),
+        "read_workspace" => Ok(json!(db.read()?)),
         "save_workspace" => Ok(json!(
-            db()?.save(serde_json::from_value(args["input"].clone()).map_err(parse_error)?)?
+            db.save(serde_json::from_value(args["input"].clone()).map_err(parse_error)?)?
         )),
         "save_export" => crate::storage::save_export(&host.root, args["input"].clone()),
-        "automation" => crate::assistant::run(&db()?, args["input"].clone()),
-        "ledger" => db()?.ledger(),
-        "post" => Ok(json!(db()?.post(args["request"].clone())?)),
+        "automation" => crate::assistant::run(db, args["input"].clone()),
+        "ledger" => db.ledger(),
+        "post" => Ok(json!(db.post(args["request"].clone())?)),
         "estimate" => Ok(json!(money::calculate(
             &serde_json::from_value(args["pricing"].clone()).map_err(parse_error)?
         )?)),
-        "revision" => db()?.revision(),
-        "sync_workspace" => crate::sync::run(&mut db()?, args["input"].clone()),
-        "recovery" => crate::recovery::run(&mut db()?, args["input"].clone()),
-        "backup" => Ok(json!(db()?.backup()?)),
+        "revision" => db.revision(),
+        "sync_workspace" => crate::sync::run(db, args["input"].clone()),
+        "recovery" => crate::recovery::run(db, args["input"].clone()),
+        "backup" => Ok(json!(db.backup()?)),
         _ => Err("Unknown command."),
+    };
+    if let Some(session) = &host.session {
+        session.run(&host.root, operation)
+    } else {
+        operation(&mut crate::open_at(&host.root)?)
     }
 }
 async fn command(State(host): State<Host>, Json(call): Json<Call>) -> Response {
@@ -185,8 +201,8 @@ pub fn run() -> std::io::Result<()> {
     let root = crate::storage::root().map_err(std::io::Error::other)?;
     tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build()?.block_on(async move{
         let listener=tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST,0)).await?;
-        crate::recovery::start(root.clone());
-        let mut host=Host::new(listener.local_addr()?,root);host.pinned=true;
+        let session=crate::access::Session::default();crate::recovery::start(root.clone(),session.clone());
+        let mut host=Host::new(listener.local_addr()?,root);host.pinned=true;host.session=Some(session);
         println!("Enavue Invoicing is available in your default browser.\nKeep this window open. Close it or press Ctrl+C to end browser access.");
         open::that(host.url()).map_err(|_|std::io::Error::other("Unable to open the default browser."))?;
         axum::serve(listener,host.router()).await
@@ -201,7 +217,8 @@ mod tests {
         let root = tmp.path().to_owned();
         tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap().block_on(async move{
             let listener=tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-            let host=Host::new(listener.local_addr().unwrap(),root.clone());
+            let mut host=Host::new(listener.local_addr().unwrap(),root.clone());
+let session=crate::access::Session::default(); host.session=Some(session.clone());
             let url=host.url();
             let server=tokio::spawn(async move{axum::serve(listener,host.router()).await.unwrap()});
             let status=tokio::task::spawn_blocking(move||{
@@ -212,11 +229,12 @@ mod tests {
                 for _ in 0..600{
                     if child.try_wait().unwrap().is_some(){break}
                     if root.join("saved").is_file(){
-                        let mut db=crate::open_at(&root).unwrap();
+                        session.run(&root,|db|{
                         let ledger=db.ledger().unwrap();
                         assert_eq!(ledger["documents"][0]["collected"],7500);
                         assert_eq!(ledger["documents"][0]["totals"]["total"],20000);
                         db.post(json!({"operation":Uuid::new_v4().to_string(),"version":ledger["version"],"action":"Reverse","data":{"id":ledger["payments"][0]["id"],"reason":"Test correction from native client"}})).unwrap();
+                        Ok(())}).unwrap();
                         ok=true;
                         break;
                     }
