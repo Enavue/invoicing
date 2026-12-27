@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 · Evaluation build
+
+- Create and restore passphrase-protected portable backups from desktop and browser.
+- Check the active storage path before workspace operations and scheduled backups.
+- Record the phase audit and outstanding deployment decisions.
+
 ## 0.7.2 · Evaluation build
 
 - Share a configurable Windows storage folder between desktop and local browser clients.

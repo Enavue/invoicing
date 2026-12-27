@@ -22,6 +22,7 @@ struct Host {
     authority: String,
     bearer: String,
     root: PathBuf,
+    pinned: bool,
     slots: Arc<tokio::sync::Semaphore>,
 }
 
@@ -34,6 +35,7 @@ impl Host {
                 Uuid::new_v4().simple(),
                 Uuid::new_v4().simple()
             ),
+            pinned: false,
             root,
             slots: Arc::new(tokio::sync::Semaphore::new(8)),
         }
@@ -107,6 +109,9 @@ struct Call {
     args: Value,
 }
 fn dispatch(host: Host, call: Call) -> money::Result<Value> {
+    if host.pinned {
+        crate::storage::check(&host.root)?;
+    }
     let db = || crate::open_at(&host.root);
     let parse_error = |_: serde_json::Error| "Check the submitted values.";
     let args = call.args;
@@ -181,7 +186,7 @@ pub fn run() -> std::io::Result<()> {
     tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build()?.block_on(async move{
         let listener=tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST,0)).await?;
         crate::recovery::start(root.clone());
-        let host=Host::new(listener.local_addr()?,root);
+        let mut host=Host::new(listener.local_addr()?,root);host.pinned=true;
         println!("Enavue Invoicing is available in your default browser.\nKeep this window open. Close it or press Ctrl+C to end browser access.");
         open::that(host.url()).map_err(|_|std::io::Error::other("Unable to open the default browser."))?;
         axum::serve(listener,host.router()).await

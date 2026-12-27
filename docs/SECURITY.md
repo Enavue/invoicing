@@ -1,5 +1,9 @@
 # Threat model and controls
 
+## Phase 8 portable copies
+
+The optional .enavue file contains ENAVUE01, a random 16-byte salt, a random 12-byte nonce and AES-256-GCM ciphertext with its authentication tag. The version is authenticated as associated data. The native host uses ring for randomness, PBKDF2-HMAC-SHA256 with 600,000 iterations and authenticated encryption. It reopens and validates the staged encrypted file before publishing it. Decryption uses an in-memory SQLite connection and the usual restore checks. The app does not intentionally persist passphrases. Plaintext and keys exist in process memory. This feature does not defend against a compromised account, browser extension, paging, a weak passphrase or loss of the only disk.
+
 ## Phase 6 review
 
 The review covered browser session boundaries, cloud authentication, workspace access, response caching, backup validation and installer handling. The loopback guard checks the authority, origin and bearer before dispatch. The companion disables camera, microphone, location and payments. Integration tests exercise denied access, stale writes and cross-workspace isolation.

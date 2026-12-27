@@ -46,6 +46,7 @@ export function Recovery({
   const [busy, working] = useState(false),
     [notice, say] = useState(""),
     [error, fail] = useState("");
+  const [phrase, setPhrase] = useState("");
   const [file, choose] = useState(""),
     [preview, review] = useState<Preview>(),
     [confirmation, type] = useState("");
@@ -78,7 +79,7 @@ export function Recovery({
     <section className="tools recovery">
       <h2>Backup & restore</h2>
       <p>
-        Backups contain unencrypted business records. Keep a protected copy on
+        Standard and scheduled copies are unencrypted. Keep a protected copy on
         separate storage. On managed storage, Documents is a subfolder of
         backups. Otherwise Windows may sync Documents.
       </p>
@@ -99,6 +100,7 @@ export function Recovery({
               cache.setQueryData(planKey, result);
               review(undefined);
               choose("");
+              setPhrase("");
               type("");
               say("Backup preferences saved.");
             });
@@ -159,6 +161,60 @@ export function Recovery({
           </>
         )}
         <hr />
+        {active && (
+          <>
+            <h3>Encrypted backup</h3>
+            <p>
+              Protect a separate copy of saved records with a unique passphrase.
+              Store it safely. Lost passphrases cannot be recovered. The live
+              database stays unencrypted.
+            </p>
+            <form
+              className="choices"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const form = e.currentTarget;
+                const values = new FormData(form);
+                void task(async () => {
+                  const secret = String(values.get("secret"));
+                  if (secret !== values.get("repeat"))
+                    throw "The passphrases do not match.";
+                  form.reset();
+                  const path = await run<string>("protect", { phrase: secret });
+                  await query.refetch();
+                  say("Encrypted backup verified · " + path);
+                });
+              }}
+            >
+              <label>
+                New backup passphrase
+                <input
+                  type="password"
+                  name="secret"
+                  autoComplete="new-password"
+                  minLength={12}
+                  maxLength={128}
+                  placeholder="At least 12 characters"
+                  required
+                />
+              </label>
+              <label>
+                Repeat passphrase
+                <input
+                  type="password"
+                  name="repeat"
+                  autoComplete="new-password"
+                  minLength={12}
+                  maxLength={128}
+                  required
+                />
+              </label>
+              <button disabled={dirty}>Create encrypted backup</button>
+            </form>
+            {dirty && <p>Save business changes first.</p>}
+            <hr />
+          </>
+        )}
         <h3>Restore saved records</h3>
         <p>
           Choose a verified copy from this folder. To bring back an external
@@ -171,6 +227,7 @@ export function Recovery({
               value={file}
               onChange={(e) => {
                 choose(e.target.value);
+                setPhrase("");
                 review(undefined);
                 type("");
                 fail("");
@@ -183,6 +240,22 @@ export function Recovery({
               ))}
             </select>
           </label>
+          {file.endsWith(".enavue") && (
+            <label>
+              Unlock backup
+              <input
+                type="password"
+                autoComplete="off"
+                maxLength={128}
+                value={phrase}
+                onChange={(e) => {
+                  setPhrase(e.target.value);
+                  review(undefined);
+                  type("");
+                }}
+              />
+            </label>
+          )}
           <button onClick={() => query.refetch()}>Refresh list</button>
           <button
             disabled={!file}
@@ -190,7 +263,7 @@ export function Recovery({
               task(async () => {
                 review(undefined);
                 type("");
-                review(await run<Preview>("inspect", { file }));
+                review(await run<Preview>("inspect", { file, phrase }));
               })
             }
           >
@@ -227,8 +300,9 @@ export function Recovery({
                   task(async () => {
                     const result = await run<{ safety: string | null }>(
                       "restore",
-                      { file, confirmation, preview },
+                      { file, confirmation, preview, phrase },
                     );
+                    setPhrase("");
                     onRestored(
                       "Workspace restored." +
                         (result.safety
@@ -240,7 +314,14 @@ export function Recovery({
               >
                 Restore workspace
               </button>
-              <button onClick={() => review(undefined)}>Cancel</button>
+              <button
+                onClick={() => {
+                  review(undefined);
+                  setPhrase("");
+                }}
+              >
+                Cancel
+              </button>
             </div>
           </div>
         )}

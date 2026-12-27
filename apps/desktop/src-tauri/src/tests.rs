@@ -175,6 +175,50 @@ fn migrate_existing_workspace() {
     );
 }
 #[test]
+fn protected_restore() {
+    use crate::recovery::run;
+    let dir = tempfile::tempdir().unwrap();
+    let mut db = crate::open_at(dir.path()).unwrap();
+    db.save(
+        serde_json::from_value(json!({"name":"Synthetic","currency":"PKR","revision":0})).unwrap(),
+    )
+    .unwrap();
+    let client = post(&mut db, "Customer", customer("Sample")).unwrap();
+    let first = post(&mut db, "Draft", draft(&client)).unwrap();
+    post(&mut db, "Issue", json!({"id":first})).unwrap();
+    let phrase = uuid::Uuid::new_v4().to_string();
+    assert!(run(&mut db, json!({"action":"protect","phrase":"tiny"})).is_err());
+    let result = run(&mut db, json!({"action":"protect","phrase":phrase})).unwrap();
+    let path = Path::new(result.as_str().unwrap());
+    let file = path.file_name().unwrap().to_str().unwrap();
+    let mut bytes = std::fs::read(path).unwrap();
+    assert!(!bytes.windows(9).any(|s| s == b"Synthetic"));
+    assert!(run(
+        &mut db,
+        json!({"action":"inspect","file":file,"phrase":"wrong passphrase"})
+    )
+    .is_err());
+    let inspect = json!({"action":"inspect","file":file,"phrase":phrase});
+    let preview = run(&mut db, inspect.clone()).unwrap();
+    assert_eq!(preview["source"]["documents"], 1);
+    let mut fresh = crate::open_at(&dir.path().join("new")).unwrap();
+    let dest = dir.path().join("new/backups");
+    std::fs::create_dir(&dest).unwrap();
+    std::fs::copy(path, dest.join(file)).unwrap();
+    let preview = run(&mut fresh, inspect.clone()).unwrap();
+    run(&mut fresh,json!({"action":"restore","file":file,"preview":preview,"phrase":phrase,"confirmation":"RESTORE"})).unwrap();
+    assert_eq!(
+        fresh.ledger().unwrap()["documents"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    bytes[40] ^= 1;
+    std::fs::write(path, &bytes).unwrap();
+    assert!(run(&mut db, inspect).is_err());
+}
+#[test]
 fn scheduled_backup_and_restore() {
     use crate::recovery::{run, tick};
     let dir = tempfile::tempdir().unwrap();

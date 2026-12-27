@@ -196,6 +196,26 @@ try {
     );
   console.log("Manual backup verified.");
   if (!code) {
+    const sample = "test-only-" + crypto.randomUUID();
+    await field("secret").fill(sample);
+    await field("repeat").fill(sample);
+    await click("Create encrypted backup");
+    await page
+      .getByText(/Encrypted backup verified/)
+      .waitFor({ timeout: 60000 });
+    const encrypted = page
+      .getByLabel("Saved backups")
+      .locator("option")
+      .filter({ hasText: /.enavue$/ });
+    await page
+      .getByLabel("Saved backups")
+      .selectOption({ label: await encrypted.innerText() });
+    await page.getByLabel("Unlock backup").fill(sample);
+    await click("Validate backup");
+    await page.getByText(/Verified · Northwind/).waitFor({ timeout: 60000 });
+    console.log("Encrypted backup reopened.");
+  }
+  if (!code) {
     console.log("Starter workflow passed");
     process.exitCode = 0;
   } else {

@@ -1,6 +1,10 @@
 # Development status
 
-## 0.7.0 in development
+## 0.8.0 evaluation
+
+See the [phase audit](PHASE_8_AUDIT.md) for verified scope, outstanding release gates and portable encrypted copies.
+
+## Historical 0.7.0 development
 
 The desktop client includes payment reminders and an optional [automation worker](AUTOMATION.md). Before release, verify native integration, packaged installation, optional dependencies and offline behavior on a clean Windows account. Record new results separately from the earlier baseline.
 

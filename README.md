@@ -2,11 +2,11 @@
 
 Offline-first invoicing for Windows. Create a quote, turn it into an invoice, record payments and export a PDF from the same local workspace.
 
-**0.7.2 evaluation build** · Windows x64 · React, TypeScript, Tauri, Rust and SQLite
+**0.8.0 evaluation build** · Windows x64 · React, TypeScript, Tauri, Rust and SQLite
 
 [First invoice](docs/USER_GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-> Use synthetic data for evaluation. Local workspace files are unencrypted. The [previous release review](docs/READINESS.md) covers 0.6.0. This source snapshot has no signed installer.
+> Use synthetic data for evaluation. Live workspaces and standard backups are unencrypted. See [encrypted copies](docs/USER_GUIDE.md#encrypted-backups) and the [release audit](docs/PHASE_8_AUDIT.md). The [previous release review](docs/READINESS.md) covers 0.6.0. This source snapshot has no signed installer.
 
 See [shared local storage](docs/USER_GUIDE.md#shared-local-storage-on-windows) to configure private data, backups and exports on a fixed drive for a fresh Windows profile.
 

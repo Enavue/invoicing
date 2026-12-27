@@ -56,7 +56,7 @@ pub fn destination(db: &Database) -> Result<PathBuf> {
 }
 fn valid_name(s: &str) -> bool {
     s.starts_with("Enavue-")
-        && s.ends_with(".sqlite3")
+        && (s.ends_with(".sqlite3") || s.ends_with(".enavue"))
         && s.len() <= 100
         && s.bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_'))
@@ -93,7 +93,8 @@ fn status(dir: &Path, c: &Connection) -> Result<Value> {
 }
 pub fn start(dir: PathBuf) {
     std::thread::spawn(move || loop {
-        if dir.join("recovery.sqlite3").exists()
+        if crate::storage::check(&dir).is_ok()
+            && dir.join("recovery.sqlite3").exists()
             && dir.join("workspace.sqlite3").exists()
             && crate::license::paid(&dir)
         {
@@ -130,6 +131,11 @@ pub fn run(db: &mut Database, input: Value) -> Result<Value> {
     let dir = root(db)?.to_owned();
     let mut c = config(&dir)?;
     match input["action"].as_str() {
+        Some("protect") => {
+            let lock = io(c.transaction_with_behavior(TransactionBehavior::Immediate))?;
+            let dest = folder(&dir, &lock)?;
+            crate::vault::save(db, &dest, &input)
+        }
         Some("status") => status(&dir, &c),
         Some("configure") => {
             let base = input["base"].as_str().ok_or(BUSY)?;
@@ -156,9 +162,12 @@ pub fn run(db: &mut Database, input: Value) -> Result<Value> {
             if !io(path.symlink_metadata())?.is_file() {
                 return Err(INVALID);
             }
-            let src =
+            let src = if file.ends_with(".enavue") {
+                crate::vault::open(&path, &input)?
+            } else {
                 Connection::open_with_flags(&path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
-                    .map_err(|_| INVALID)?;
+                    .map_err(|_| INVALID)?
+            };
             io(src.execute_batch("PRAGMA trusted_schema=OFF; BEGIN"))?;
             let source = Database(src);
             let canonical = io(Database::open(Path::new(":memory:")))?;

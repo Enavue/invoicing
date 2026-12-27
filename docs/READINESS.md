@@ -1,4 +1,6 @@
-# Windows 0.7.1 candidate
+# Windows 0.8.0 candidate
+
+See the [Phase 8 audit](PHASE_8_AUDIT.md) for scope and open risks.
 
 Run the portable demo before using real records. Production publication remains gated. Windows CI validates a populated synthetic SQLite file before and after an installer upgrade and uninstall. The standard workflow uses a metadata fixture. The manual Windows candidate workflow separately builds the pinned 0.7.0 baseline and checks reinstalling it after uninstall. This verifies file retention. Separately check opening a restored snapshot in the earlier application before approving a rollback.
 

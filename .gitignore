@@ -1,4 +1,5 @@
 /data/
+*.enavue
 node_modules/
 dist/
 target/

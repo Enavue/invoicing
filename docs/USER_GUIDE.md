@@ -1,4 +1,4 @@
-# Using Enavue Invoicing 0.7.2
+# Using Enavue Invoicing 0.8.0
 
 See [plans, device activation and offline access](LICENSING.md) for feature availability. Starter is the default.
 
@@ -11,6 +11,14 @@ For a fresh profile in a private checkout on a fixed NTFS drive, close both clie
 Both launchers use the checkout's `data` folder for the database and settings, `data/backups` for snapshots and downloaded cloud archives, and `data/exports` for spreadsheets, calendars and desktop PDF exports. The Documents backup option uses `data/backups/Documents`. Browser Print uses the system dialog. Select the export folder yourself when printing to PDF. Browser session data and optional cloud services stay separate.
 
 Keep this folder private. Git ignores it, so deleting the checkout or cleaning ignored files can destroy your records. Keep verified copies on a separate drive. If storage is unavailable, reconnect the drive before restarting. Use both launchers from the same Windows account.
+
+## Encrypted backups
+
+1. Save your edits. Open Settings and find **Encrypted backup** under Backup & restore. Enter a unique passphrase of at least 12 characters twice and select **Create encrypted backup**.
+2. Wait for verification. Copy the resulting `.enavue` file to separate storage. Keep the passphrase separately in a password manager. There is no password reset for these files.
+3. To recover, put the file in the backup folder shown, refresh the list, choose it under **Saved backups**, enter the passphrase and select **Validate backup**. Confirm the business and document count. Close other windows before typing RESTORE. Restoring replaces current records. Existing businesses get a standard local safety copy.
+
+The limit is 64 MiB per workspace for this option. Only the manual encrypted copy is protected by the passphrase. Scheduled copies, standard snapshots, restore safety copies, exports and the live database remain readable to anyone with file access. Protect the Windows account and drive. Older versions cannot open the new format.
 
 ## Try a temporary business
 
@@ -29,7 +37,7 @@ Each launch creates a different temporary folder. The app discards the folder af
 
 ## Open the same business in both windows
 
-Double-click Enavue Browser 0.7.2.exe or choose Open browser in the desktop app. Keep the console open while working. The launcher picks a fresh local address each time. Reopen the launcher if the session ends. Avoid bookmarking or sharing session links. Port 1420 is a development preview.
+Double-click Enavue Browser 0.8.0.exe or choose Open browser in the desktop app. Keep the console open while working. The launcher picks a fresh local address each time. Reopen the launcher if the session ends. Avoid bookmarking or sharing session links. Port 1420 is a development preview.
 
 Both windows use %LOCALAPPDATA%\com.enavue.invoicing\workspace.sqlite3 on this PC. Visible windows check for changes every four seconds and on focus. While editing, finish or cancel your changes to refresh. If another window saved first, review its changes before reapplying your edit. After a lost connection, check existing records before repeating a payment.
 

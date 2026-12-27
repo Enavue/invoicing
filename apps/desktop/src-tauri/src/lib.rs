@@ -14,6 +14,8 @@ async fn entitlement(app: AppHandle, input: Value) -> money::Result<Value> {
     license::command(&data_dir(&app)?, input)
 }
 mod pdf;
+mod vault;
+struct SessionPath(PathBuf);
 mod recovery;
 mod sales;
 mod storage;
@@ -79,7 +81,11 @@ fn workspace(app: &AppHandle) -> Result<Database, &'static str> {
 fn data_dir(app: &AppHandle) -> money::Result<PathBuf> {
     let dir = match &app.state::<DataRoot>().0 {
         Some(path) => path.clone(),
-        None => storage::root()?,
+        None => {
+            let pinned = &app.state::<SessionPath>().0;
+            storage::check(pinned)?;
+            pinned.clone()
+        }
     };
     Ok(dir)
 }
@@ -98,6 +104,7 @@ fn open_browser(app: AppHandle) -> money::Result<()> {
     if let Some(root) = &app.state::<DataRoot>().0 {
         return browser::demo_window(root.clone());
     }
+    data_dir(&app)?;
     let exe = std::env::current_exe().map_err(|_| "Cannot find application.")?;
     let mut command = std::process::Command::new(exe);
     command.arg("--browser");
@@ -128,7 +135,9 @@ pub fn builder(data_root: Option<PathBuf>) -> tauri::Builder<tauri::Wry> {
         .manage(DataRoot(data_root))
         .setup(|app| {
             if app.state::<DataRoot>().0.is_none() {
-                recovery::start(storage::root().map_err(std::io::Error::other)?);
+                let dir = storage::root().map_err(std::io::Error::other)?;
+                app.manage(SessionPath(dir.clone()));
+                recovery::start(dir);
             }
             Ok(())
         })

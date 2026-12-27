@@ -11,6 +11,15 @@ const UNAVAILABLE: &str = "Enavue storage unavailable. Reconnect the configured 
 pub fn root() -> Result<PathBuf> {
     resolve(&dirs::data_local_dir().ok_or(UNAVAILABLE)?)
 }
+pub fn check(path: &Path) -> Result<()> {
+    check_resolved(path, root()?)
+}
+fn check_resolved(path: &Path, resolved: PathBuf) -> Result<()> {
+    if resolved != path {
+        return Err(UNAVAILABLE);
+    }
+    Ok(())
+}
 pub fn managed(dir: &Path) -> bool {
     dir.join(".enavue-data").is_file()
 }
@@ -93,6 +102,8 @@ fn shared_private_storage() {
         fs::create_dir(root.join(dir)).unwrap();
     }
     assert_eq!(resolve(profile).unwrap(), root);
+    assert!(check_resolved(&default, resolve(profile).unwrap()).is_err());
+    assert!(check_resolved(&root, resolve(profile).unwrap()).is_ok());
     for ext in ["csv", "ics", "xlsx", "json"] {
         let request = json!({"name":format!("../report.{ext}"),"content":"YWJj"});
         let saved = save_export(&root, request.clone()).unwrap();

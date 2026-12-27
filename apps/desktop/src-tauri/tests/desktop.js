@@ -256,6 +256,18 @@ window.addEventListener("DOMContentLoaded", async () => {
       );
       await click("Sign out");
     }
+    if (window.createProfile) {
+      find('nav a[href*="settings"]').click();
+      const secret = "test-only-" + crypto.randomUUID();
+      await fill('[name="secret"]', secret);
+      await fill('[name="repeat"]', secret);
+      await click("Create encrypted backup");
+      await until(
+        () => document.body.innerText.includes("Encrypted backup verified"),
+        "protected copy",
+        500,
+      );
+    }
     document.title = "smoke-ok";
   } catch (error) {
     document.title = "smoke-error " + error.message;
