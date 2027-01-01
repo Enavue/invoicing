@@ -205,6 +205,18 @@ try {
   await page.getByLabel("Closing status").selectOption("Unpaid");
   await page.locator(".report tbody").getByText("INV-00001").waitFor();
   await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await mkdir(join(root, "test-drive"));
+  await field("destination").selectOption("Test drive");
+  await field("interval").selectOption("24");
+  await click("Save offsite schedule");
+  await page.getByText("Destination copy verified.").waitFor();
+  await click("Run saved plan now");
+  await page.getByText("Destination copy verified.").waitFor();
+  assert.equal(
+    (await readdir(join(root, "test-drive", "Enavue Backups"))).length,
+    1,
+  );
+  console.log("Offsite destination verified.");
   await click("Create backup");
   await page.getByText(/Backup verified/).waitFor();
   if (managed)

@@ -86,7 +86,7 @@ pub fn open(path: &Path, input: &Value) -> Result<Connection> {
     for part in [&mut magic[..], &mut salt, &mut nonce] {
         file.read_exact(part).map_err(|_| INVALID)?;
     }
-    if &magic != MAGIC {
+    if &magic != MAGIC && &magic != crate::access::MAGIC {
         return Err(INVALID);
     }
     let mut bytes = Vec::new();
@@ -99,7 +99,7 @@ pub fn open(path: &Path, input: &Value) -> Result<Connection> {
     let plain = key(input, &salt)?
         .open_in_place(
             aead::Nonce::assume_unique_for_key(nonce),
-            aead::Aad::from(MAGIC),
+            aead::Aad::from(&magic),
             &mut bytes,
         )
         .map_err(|_| INVALID)?;

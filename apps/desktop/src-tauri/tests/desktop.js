@@ -267,6 +267,13 @@ window.addEventListener("DOMContentLoaded", async () => {
     }
     if (window.createProfile) {
       find('nav a[href*="settings"]').click();
+      await fill('[name="destination"]', "Test drive");
+      await fill('[name="interval"]', "1");
+      await click("Save offsite schedule");
+      await until(
+        () => document.body.innerText.includes("Destination copy verified."),
+        "offsite",
+      );
       const secret = "test-only-" + crypto.randomUUID();
       await fill('[name="secret"]', secret);
       await fill('[name="repeat"]', secret);

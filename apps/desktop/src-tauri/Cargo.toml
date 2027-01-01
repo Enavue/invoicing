@@ -1,6 +1,6 @@
 [package]
 name = "enavue-invoicing"
-version = "0.9.0"
+version = "0.10.0"
 edition = "2021"
 publish = false
 
@@ -25,6 +25,7 @@ dirs = "7"
 tempfile = "3"
 
 [target.'cfg(windows)'.dependencies]
+winreg = "0.56"
 webview2-com = "0.39"
 windows = "0.62"
 

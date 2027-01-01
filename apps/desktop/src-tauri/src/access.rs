@@ -90,7 +90,7 @@ fn encrypted_migration_and_two_launchers() {
     assert!(first.run(dir, read).is_err());
     assert_eq!(bytes, fs::read(&path).unwrap());
 }
-const MAGIC: &[u8; 8] = b"ENVLIVE1";
+pub(crate) const MAGIC: &[u8; 8] = b"ENVLIVE1";
 const LOCKED: &str = "Workspace locked.";
 const IO: &str =
     "Workspace unavailable. Check the drive, available space and other running versions.";
@@ -178,7 +178,7 @@ impl Key {
         Ok(path.to_string_lossy().into_owned())
     }
 }
-fn lock(dir: &Path) -> Result<File> {
+pub(crate) fn lock(dir: &Path) -> Result<File> {
     fs::create_dir_all(dir).map_err(|_| IO)?;
     let file = File::options()
         .create(true)

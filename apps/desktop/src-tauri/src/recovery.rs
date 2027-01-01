@@ -95,6 +95,7 @@ fn status(dir: &Path, c: &Connection) -> Result<Value> {
     Ok(result)
 }
 pub fn start(dir: PathBuf, session: crate::access::Session) {
+    crate::offsite::start(dir.clone());
     std::thread::spawn(move || loop {
         if session.ready()
             && crate::storage::check(&dir).is_ok()

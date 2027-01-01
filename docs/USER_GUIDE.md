@@ -1,4 +1,4 @@
-# Using Enavue Invoicing 0.9.0
+# Using Enavue Invoicing 0.10.0
 
 See [plans, device activation and offline access](LICENSING.md) for feature availability. Starter is the default.
 
@@ -6,7 +6,7 @@ See [Cloud sync](CLOUD.md) for registration, membership, uploads and conflict re
 
 ## Workspace login
 
-1. Close older desktop versions and browser consoles. Keep a verified backup stored separately. Open **one** 0.9.0 launcher. The temporary demo uses disposable sample data and skips sign-in.
+1. Close older desktop versions and browser consoles. Keep a verified backup stored separately. Open **one** 0.10.0 launcher. The temporary demo uses disposable sample data and skips sign-in.
 2. Enter and confirm a unique workspace password of at least 12 characters. Save it in a password manager. Select **Encrypt and open**. A supported existing workspace gets an encrypted recovery copy in the local backups folder before replacement. Until setup finishes, your original database remains unencrypted.
 3. Open the other launcher and use the same password. A local password is independent of cloud authentication. It cannot be reset by email. Anyone with the password and a copy of the database can access it.
 4. Save changes and select **Lock** in each window before leaving. Each launcher locks independently after 15 minutes without interaction. Unsaved edits can be lost. Browser refresh requires unlocking again. Close the browser console to end its session.
@@ -20,6 +20,16 @@ For a fresh profile in a private checkout on a fixed NTFS drive, close both clie
 Both launchers use the checkout's `data` folder for the database and settings, `data/backups` for snapshots and downloaded cloud archives, and `data/exports` for spreadsheets, calendars and desktop PDF exports. The Documents backup option uses `data/backups/Documents`. Browser Print uses the system dialog. Select the export folder yourself when printing to PDF. Browser session data and optional cloud services stay separate.
 
 Keep this folder private. Git ignores it, so deleting the checkout or cleaning ignored files can destroy your records. Keep verified copies on a separate drive. If storage is unavailable, reconnect the drive before restarting. Use both launchers from the same Windows account.
+
+## Automatic offsite copies
+
+Open **Settings → Backup & restore → Offsite encrypted backups** in either launcher. Both use the same schedule. This copies the encrypted workspace without saving your password. The local snapshot schedule is separate.
+
+1. For OneDrive, sign in to the Windows sync app and confirm the correct account and folder. For an external disk, run `./infrastructure/pair-backup-drive.ps1` in PowerShell from the extracted portable package. Enter the external drive letter. The script refuses another partition on the workspace disk.
+2. Choose **Refresh destinations**, check the folder, select the destination and choose Hourly, Daily or Weekly. Select **Save offsite schedule**. This starts the first copy. The launchers check every minute while running, even when locked. Missed runs catch up after launch. No background service runs after both launchers close.
+3. Check **Last destination copy**. **Local checkpoint only** leaves a rolling file in `backups/Enavue-pending.enavue` on the workspace disk. A disconnected target retries with the latest workspace. Intermediate changes can be superseded. The previous external copies are kept. Monitor free space and maintain your own retention policy.
+4. **Run saved plan now** verifies the saved destination. Identical files are skipped. Changed workspaces create new files under **Enavue Backups**. Check OneDrive itself for successful remote upload.
+5. To restore, copy the chosen Enavue-offsite file into the local backup folder displayed in Settings. Refresh the list and validate it with the workspace password in use at backup time. Review the business and document counts before confirming restore. Test disaster recovery on an isolated installation.
 
 ## Encrypted backups
 
@@ -46,7 +56,7 @@ Each launch creates a different temporary folder. The app discards the folder af
 
 ## Open the same business in both windows
 
-Double-click Enavue Browser 0.9.0.exe or choose Open browser in the desktop app. Keep the console open while working. The launcher picks a fresh local address each time. Reopen the launcher if the session ends. Avoid bookmarking or sharing session links. Port 1420 is a development preview.
+Double-click Enavue Browser 0.10.0.exe or choose Open browser in the desktop app. Keep the console open while working. The launcher picks a fresh local address each time. Reopen the launcher if the session ends. Avoid bookmarking or sharing session links. Port 1420 is a development preview.
 
 With default storage both windows use %LOCALAPPDATA%\com.enavue.invoicing\workspace.sqlite3 on this PC. Visible windows check for changes every four seconds and on focus. While editing, finish or cancel your changes to refresh. If another window saved first, review its changes before reapplying your edit. After a lost connection, check existing records before repeating a payment.
 

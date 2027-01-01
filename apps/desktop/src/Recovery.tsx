@@ -3,6 +3,131 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { invoke } from "./transport";
 import { message } from "./sales";
+type Mirror = {
+  target: string;
+  hours: number;
+  rev: number;
+  saved: string | null;
+  checked: string | null;
+  error: string;
+  file: string;
+  choices: { id: string; path: string }[];
+};
+const mirrorKey = ["offsite-plan"];
+function Offsite() {
+  const cache = useQueryClient();
+  const request = (action: string, fields: object = {}) =>
+    run<Mirror>("offsite", { request: { action, ...fields } });
+  const result = useQuery({
+    queryKey: mirrorKey,
+    queryFn: () => request("status"),
+    retry: false,
+    refetchInterval: 60000,
+  });
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  async function submit(action: string, fields: object = {}) {
+    setBusy(true);
+    setNotice("");
+    try {
+      const next = await request(action, fields);
+      cache.setQueryData(mirrorKey, next);
+      setNotice(
+        next.error
+          ? ""
+          : action === "save" && !next.hours
+            ? "Offsite schedule disabled."
+            : "Destination copy verified.",
+      );
+    } catch (e) {
+      setNotice(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const plan = result.data;
+  if (!plan)
+    return (
+      <button onClick={() => result.refetch()}>
+        Check offsite backup settings
+      </button>
+    );
+  const missing =
+    plan.target && !plan.choices.some((c) => c.id === plan.target);
+  return (
+    <fieldset disabled={busy}>
+      <h3>Offsite encrypted backups</h3>
+      <p>
+        Keep a second copy on a paired drive or in a linked OneDrive folder. The
+        schedule runs while either launcher is open, even when locked. Only
+        changed workspaces create new files.
+      </p>
+      <form
+        key={plan.rev}
+        className="choices"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const form = new FormData(e.currentTarget);
+          void submit("save", {
+            target: form.get("destination"),
+            hours: Number(form.get("interval")),
+            rev: plan.rev,
+          });
+        }}
+      >
+        <label>
+          Offsite destination
+          <select name="destination" defaultValue={plan.target}>
+            <option value="">Local checkpoint only</option>
+            {missing && (
+              <option value={plan.target}>Disconnected · {plan.target}</option>
+            )}
+            {plan.choices.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.id} · {c.path}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Offsite schedule
+          <select name="interval" defaultValue={plan.hours}>
+            <option value="0">Off</option>
+            <option value="1">Hourly</option>
+            <option value="24">Daily</option>
+            <option value="168">Weekly</option>
+          </select>
+        </label>
+        <button>Save offsite schedule</button>
+      </form>
+      {!plan.choices.length && (
+        <p>
+          Sign in to OneDrive or pair a drive with the included PowerShell
+          script, then refresh destinations.
+        </p>
+      )}
+      <div className="choices">
+        <button onClick={() => result.refetch()}>Refresh destinations</button>
+        <button onClick={() => submit("now")}>Run saved plan now</button>
+      </div>
+      <p>
+        Local check · {plan.checked ?? "Never"} · Last destination copy ·{" "}
+        {plan.saved ?? "None"}
+      </p>
+      {plan.file && <p>{plan.file}</p>}
+      {(plan.target.startsWith("OneDrive") ||
+        plan.choices.some((c) => c.id.startsWith("OneDrive"))) && (
+        <p>
+          Copy verification covers the sync folder. Check OneDrive for upload
+          completion.
+        </p>
+      )}
+      {plan.error && <p role="alert">Offsite backup pending · {plan.error}</p>}
+      {notice && <p role="status">{notice}</p>}
+      <hr />
+    </fieldset>
+  );
+}
 type Plan = {
   base: string;
   folder: string;
@@ -78,6 +203,8 @@ export function Recovery({
   return (
     <section className="tools recovery">
       <h2>Backup & restore</h2>
+      {active && <Offsite />}
+      <h3>Local backups</h3>
       <p>
         Workspace backups use your login password. Older SQLite copies may be
         unencrypted. Keep a protected copy on separate storage. On managed
@@ -136,7 +263,9 @@ export function Recovery({
               <option value="168">Weekly</option>
             </select>
           </label>
-          {!paid && <p>Automatic backups are paused on Starter.</p>}
+          {!paid && (
+            <p>Automatic local snapshots require Professional or Business.</p>
+          )}
           <button>Save backup preferences</button>
         </form>
         <p>{plan.path}</p>

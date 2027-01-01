@@ -124,6 +124,12 @@ fn dispatch(host: Host, call: Call) -> money::Result<Value> {
     if let Some(session) = &host.session {
         session.authorize(token)?;
     }
+    if call.command == "recovery"
+        && call.args["input"]["action"] == "offsite"
+        && host.session.is_some()
+    {
+        return crate::offsite::run(&host.root, call.args["input"]["request"].clone());
+    }
     let parse_error = |_: serde_json::Error| "Check the submitted values.";
     let args = call.args;
     crate::license::guard(

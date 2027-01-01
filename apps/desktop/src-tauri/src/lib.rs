@@ -1,4 +1,11 @@
 mod access;
+mod offsite;
+pub fn prepare_backup() -> money::Result<()> {
+    let root = storage::root()?;
+    let info = offsite::run(&root, serde_json::json!({"action":"prepare"}))?;
+    println!("{info}");
+    Ok(())
+}
 mod assistant;
 #[tauri::command]
 async fn access(app: AppHandle, input: Value) -> money::Result<Value> {
@@ -52,9 +59,14 @@ async fn sync_workspace(app: AppHandle, input: Value) -> money::Result<Value> {
 #[tauri::command]
 async fn recovery(app: AppHandle, input: Value) -> money::Result<Value> {
     license::guard(&data_dir(&app)?, "recovery", &input)?;
-    tauri::async_runtime::spawn_blocking(move || workspace(&app, |db| recovery::run(db, input)))
-        .await
-        .map_err(|_| "Recovery task interrupted.")?
+    tauri::async_runtime::spawn_blocking(move || {
+        if input["action"] == "offsite" {
+            return offsite::run(&data_dir(&app)?, input["request"].clone());
+        }
+        workspace(&app, |db| recovery::run(db, input))
+    })
+    .await
+    .map_err(|_| "Recovery task interrupted.")?
 }
 #[tauri::command]
 async fn backup(app: AppHandle) -> money::Result<String> {

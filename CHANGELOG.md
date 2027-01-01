@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 · Evaluation build
+
+- Schedule encrypted workspace copies to paired drives or a linked OneDrive folder from either client.
+- Keep a rolling local checkpoint, retry disconnected destinations and verify copies before reporting success.
+- Support restoration from offsite copies using the password that protected the workspace.
+
 ## 0.9.0 · Evaluation build
 
 - Set a local password on first launch to encrypt the live workspace and new automatic, manual and restore safety snapshots.

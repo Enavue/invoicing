@@ -6,6 +6,7 @@ fn main() {
     let Some(root) = env::var_os("ENAVUE_TEST_ROOT") else {
         let temp = tempfile::tempdir().unwrap();
         std::fs::write(temp.path().join(".enavue-data"), "1").unwrap();
+        std::fs::create_dir(temp.path().join("test-drive")).unwrap();
         for phase in ["create", "reopen"] {
             let status = Command::new(env::current_exe().unwrap())
                 .env("ENAVUE_TEST_ROOT", temp.path())
@@ -15,6 +16,16 @@ fn main() {
             assert!(status.success(), "desktop smoke failed at {phase}");
             assert!(temp.path().join(phase).is_file());
             let encrypted = std::fs::read(temp.path().join("workspace.sqlite3")).unwrap();
+            let target = temp.path().join("test-drive/Enavue Backups");
+            let file = std::fs::read_dir(target)
+                .unwrap()
+                .next()
+                .unwrap()
+                .unwrap()
+                .path();
+            if phase == "create" {
+                assert_eq!(std::fs::read(file).unwrap(), encrypted);
+            }
             assert!(encrypted.starts_with(b"ENVLIVE1"));
             assert!(!encrypted.windows(21).any(|w| w == b"Synthetic Test Studio"));
             let files = std::fs::read_dir(temp.path().join("exports"))

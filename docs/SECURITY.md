@@ -1,5 +1,9 @@
 # Threat model and controls
 
+## 0.10.0 offsite copies
+
+The offsite worker copies only the encrypted workspace envelope. It compares bytes after writing. Authentication of the contents requires the workspace password during restore. Backup destinations are selected from linked Windows accounts and drive markers. A drive marker identifies a volume by convention and can be copied. Use only trusted devices. OneDrive folder verification does not confirm server receipt. The worker keeps destination preferences and filenames locally and does not back up exports, settings or license files.
+
 ## 0.9.0 local login and encrypted workspace
 
 A launcher has one local operator and holds the derived key only for an unlocked session. The renderer asks the native host for setup or login. The browser also needs a random in-memory unlock token in addition to the launch credential. The native host checks session expiry and uses a short delay after incorrect passwords. The UI sends activity on interaction rather than background ledger polls. A lock applies to its own launcher. Temporary demos use isolated plaintext sample data.

@@ -1,4 +1,11 @@
 fn main() {
+    if std::env::args_os().any(|a| a == "--prepare-backup") {
+        if let Err(error) = enavue_invoicing::prepare_backup() {
+            eprintln!("{error}");
+            std::process::exit(1)
+        }
+        return;
+    }
     if std::env::args_os().any(|a| a == "--demo") {
         if let Err(error) = enavue_invoicing::demo::launch() {
             eprintln!("{error}");

@@ -62,7 +62,7 @@ test("validates and saves a new business with the selected currency", async () =
   };
   // A focus event or a four-second revision poll can occur between any two clicks.
   let saved = false;
-  vi.mocked(invoke).mockImplementation(async (command) => {
+  vi.mocked(invoke).mockImplementation(async (command, args) => {
     switch (command) {
       case "read_workspace":
         return saved ? business : null;
@@ -78,6 +78,19 @@ test("validates and saves a new business with the selected currency", async () =
           today: ledger.today,
         };
       case "recovery":
+        if (
+          (args as { input?: { action?: string } })?.input?.action === "offsite"
+        )
+          return {
+            target: "",
+            hours: 0,
+            rev: 1,
+            choices: [],
+            error: "",
+            checked: null,
+            saved: null,
+            file: "",
+          };
         return {
           files: [],
           error: "",
