@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0 · Evaluation build
+
+- Enable, replace or revoke an owner recovery code on this computer.
+- Change or recover the owner password with a verified safety copy and new workspace key.
+- Expire sessions across both launchers and flag staff credentials for reset while retaining roles.
+
 ## 0.12.0 · Evaluation build
 
 - Open existing businesses on a management overview and reserve the wizard for new businesses.

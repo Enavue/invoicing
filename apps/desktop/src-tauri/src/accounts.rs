@@ -11,7 +11,7 @@ use std::path::Path;
 const INVALID: &str = "Incorrect username or password.";
 const IO: &str = "Local account storage unavailable.";
 const DENIED: &str = "Your local role does not allow this action.";
-fn db(dir: &Path) -> Result<Connection> {
+pub(crate) fn db(dir: &Path) -> Result<Connection> {
     let db = Connection::open(dir.join("accounts.sqlite3")).map_err(|_| IO)?;
     db.execute_batch("PRAGMA trusted_schema=OFF;PRAGMA secure_delete=ON;
  CREATE TABLE IF NOT EXISTS membership(name TEXT PRIMARY KEY, paused INTEGER NOT NULL, epoch INTEGER NOT NULL) STRICT;
@@ -364,9 +364,9 @@ pub fn manage(dir: &Path, input: &Value, raw: Option<&[u8]>) -> Result<Value> {
         return Ok(json!(true));
     }
     let mut stmt = conn
-        .prepare("SELECT name,role,version,coalesce(paused,0) FROM users LEFT JOIN membership USING(name) ORDER BY name")
+        .prepare("SELECT name,role,version,coalesce(paused,0),length(envelope)=0 FROM users LEFT JOIN membership USING(name) ORDER BY name")
         .map_err(|_| IO)?;
-    let rows=stmt.query_map([],|r|Ok(json!({"name":r.get::<_,String>(0)?,"role":r.get::<_,String>(1)?,"version":r.get::<_,String>(2)?,"paused":r.get::<_,bool>(3)?}))).map_err(|_|IO)?;
+    let rows=stmt.query_map([],|r|Ok(json!({"name":r.get::<_,String>(0)?,"role":r.get::<_,String>(1)?,"version":r.get::<_,String>(2)?,"paused":r.get::<_,bool>(3)?,"reset":r.get::<_,bool>(4)?}))).map_err(|_|IO)?;
     Ok(Value::Array(
         rows.collect::<rusqlite::Result<Vec<Value>>>()
             .map_err(|_| IO)?,

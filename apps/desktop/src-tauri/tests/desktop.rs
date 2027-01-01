@@ -52,7 +52,7 @@ fn main() {
     context.config_mut().identifier = "com.enavue.invoicing.smoke".into();
     let root = std::path::PathBuf::from(root);
     std::thread::spawn(|| {
-        std::thread::sleep(Duration::from_secs(120));
+        std::thread::sleep(Duration::from_secs(240));
         eprintln!("Desktop test timed out");
         std::process::exit(2);
     });

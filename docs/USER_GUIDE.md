@@ -1,4 +1,13 @@
-# Using Enavue Invoicing 0.12.0
+# Using Enavue Invoicing 0.13.0
+
+## Owner password and recovery
+
+1. Sign in as **owner** and open **Settings → Password & recovery** after business setup. Verify the current password and select **Generate recovery code**.
+2. Store the code separately in a password manager or secure offline location. Re-enter it and select **Enable recovery**. Generating a replacement leaves the old code working until confirmation. You can disable recovery from the same screen.
+3. If locked out, select **Forgot owner password?** on this computer. Enter the previously confirmed code and a new password. For a planned password change, use **Change password and rotate key** in Settings and verify your current password.
+4. Save edits and close other windows before either operation. Both replace the live key, invalidate sessions and clear the recovery code. Sign in with the new password. Generate a fresh code and verify a new encrypted backup. Open **Local accounts → Edit access** for each staff member and assign a new password. Names, roles and suspensions remain in place.
+
+The code is for the current local workspace and requires its original account metadata. It cannot open exported backups or replace disaster recovery. Keep older passwords for older backups, including the safety snapshot made before rotation. A separately protected backup uses its own passphrase. If both the password and confirmed recovery code are lost, recover from a backup you can still unlock.
 
 See [plans, device activation and offline access](LICENSING.md) for feature availability. Starter is the default.
 
@@ -33,7 +42,7 @@ To change a role or reset a password, edit the account and set a new password. R
 3. Open the other launcher and use the same password. A local password is independent of cloud authentication. It cannot be reset by email. Anyone with the password and a copy of the database can access it.
 4. Save changes and select **Lock** in each window before leaving. Each launcher locks independently after 15 minutes without interaction. Unsaved edits can be lost. Browser refresh requires unlocking again. Close the browser console to end its session.
 
-The encrypted workspace is limited to 64 MiB. Do not open it in an older app, edit it using SQLite utilities, or move storage while running. If setup stops, close any older app and resolve outstanding SQLite recovery before retrying. Never delete journal files manually. If you lose the login password, recovery requires a separately protected backup whose passphrase you know. Preserve the original folder and use a fresh installation for recovery.
+The encrypted workspace is limited to 64 MiB. Do not open it in an older app, edit it using SQLite utilities, or move storage while running. If setup stops, close any older app and resolve outstanding SQLite recovery before retrying. Never delete journal files manually. If you lose the login password without an enabled recovery code, recovery requires a backup whose passphrase you know. Preserve the original folder and use a fresh installation for recovery.
 
 ## Shared local storage on Windows
 

@@ -1,5 +1,9 @@
 # Development status
 
+## 0.13.0 evaluation
+
+Stage 2 adds local owner recovery and workspace key rotation. See the [recovery procedure](USER_GUIDE.md#owner-password-and-recovery) and [security boundaries](SECURITY.md). Stage 3 covers multiple businesses and workspace isolation.
+
 ## 0.12.0 evaluation
 
 Business management and Stage 1 add local account controls and activity history. See the [user guide](USER_GUIDE.md) and [security boundaries](SECURITY.md). Version 0.10.0 added offsite scheduling and 0.11.0 introduced local users. Next planned work covers owner recovery and key rotation. Older entries describe historical releases.

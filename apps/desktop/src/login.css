@@ -1,3 +1,48 @@
+.key-panel {
+  display: grid;
+  gap: 18px;
+  max-width: 740px;
+}
+.key-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.key-panel form {
+  display: grid;
+  gap: 13px;
+  margin-top: 18px;
+}
+.key-panel form .primary {
+  margin: 0;
+}
+.key-panel details {
+  margin-top: 22px;
+}
+.key-panel input[readonly] {
+  font-family: monospace;
+  letter-spacing: 0.035em;
+  background: var(--tint);
+}
+.key-panel [role="alert"] {
+  border: 1px solid currentColor;
+  padding: 13px;
+  border-radius: 10px;
+}
+.login-card label.key-consent,
+.key-panel label.key-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 500;
+}
+.key-consent input[type="checkbox"] {
+  min-height: 0;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
 .login-shell {
   display: grid;
   place-items: center;

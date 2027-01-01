@@ -212,7 +212,10 @@ fn header(dir: &Path) -> Result<Option<[u8; 16]>> {
         Err(IO)
     }
 }
+#[path = "owner_keys.rs"]
+mod owner_keys;
 struct Unlocked {
+    pending: Option<Vec<u8>>,
     user: crate::accounts::User,
     key: Arc<Key>,
     last: Instant,
@@ -251,7 +254,10 @@ impl Session {
         let mut state = self.0.lock().map_err(|_| IO)?;
         Self::expire(&mut state);
         let s = state.active.as_ref().ok_or(LOCKED)?;
-        if token.is_some_and(|t| t != s.token) || !s.user.active(dir) {
+        if token.is_some_and(|t| t != s.token)
+            || !s.user.active(dir)
+            || header(dir)? != Some(s.key.salt)
+        {
             return Err(LOCKED);
         }
         s.user.permit(op, action)?;
@@ -260,14 +266,28 @@ impl Session {
     pub fn command(&self, dir: &Path, input: Value, token: Option<&str>) -> Result<Value> {
         let mut state = self.0.lock().map_err(|_| IO)?;
         Self::expire(&mut state);
-        if state.active.as_ref().is_some_and(|s| !s.user.active(dir)) {
-            state.active = None;
+        if let Some(s) = state.active.as_ref() {
+            if !s.user.active(dir) || header(dir)? != Some(s.key.salt) {
+                state.active = None;
+            }
         }
+
         let action = input["action"].as_str().ok_or(LOCKED)?;
         let authorized = state
             .active
             .as_ref()
             .is_some_and(|s| token.is_none_or(|t| s.token == t));
+        if matches!(
+            action,
+            "generateCode"
+                | "activateCode"
+                | "disableCode"
+                | "keyStatus"
+                | "rotateOwner"
+                | "recoverOwner"
+        ) {
+            return owner_keys::handle(&mut state, dir, &input, action, authorized);
+        }
         if matches!(
             action,
             "identity"
@@ -287,7 +307,7 @@ impl Session {
                 return Ok(s.user.info());
             }
             let _guard = lock(dir)?;
-            if !s.user.active(dir) {
+            if !s.user.active(dir) || header(dir)? != Some(s.key.salt) {
                 return Err(LOCKED);
             }
             if action == "history" {
@@ -439,6 +459,7 @@ impl Session {
         let token = uuid::Uuid::new_v4().to_string();
         crate::accounts::event(dir, &user.name, "Signed in", "")?;
         state.active = Some(Unlocked {
+            pending: None,
             user,
             key: Arc::new(key),
             last: Instant::now(),
@@ -466,7 +487,7 @@ impl Session {
         }
         let key = &active.key;
         let _file = lock(dir)?;
-        if !active.user.active(dir) {
+        if !active.user.active(dir) || header(dir)? != Some(active.key.salt) {
             return Err(LOCKED);
         }
         let path = dir.join("workspace.sqlite3");

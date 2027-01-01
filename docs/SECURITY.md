@@ -1,10 +1,16 @@
 # Threat model and controls
 
+## 0.13.0 owner key management
+
+The owner can enable local recovery after verifying the current password. A 32-byte random secret encoded as base64url encrypts the current workspace key using AES-256-GCM with a fresh nonce and workspace salt as associated data. The pending encrypted grant stays in the session until confirmation. Only the confirmed encrypted grant is written to accounts.sqlite3. Anyone holding the code with access to the workspace and its metadata can reset owner access. Keep these separate. Replacement and revocation cannot invalidate copies of previous key material.
+
+Rotation verifies the current workspace with the password or recovery grant, generates a new random salt and derives a fresh key from the new password. A verified safety copy under the previous key is required. The database is verified in a temporary file before atomic replacement. Account metadata commits separately afterwards. A crash in between can leave stale staff and recovery entries visible, but the new database rejects the old key. Sign in with the new password, replace recovery and reset staff passwords. The account database and code are excluded from portable snapshots. Use only current launchers.
+
 ## 0.12.0 account controls and activity
 
 Use current versions of both launchers. Earlier versions do not enforce suspension. The local accounts database holds suspension state and a session generation alongside plaintext event metadata (timestamps, usernames, operation labels and optional account or record identifiers). Protect this directory with Windows permissions. The log is local, editable by anyone with filesystem access, excluded from workspace backups and separate from the encrypted ledger. Login failures are counted across launchers. A Windows user with filesystem control could remove this protection.
 
-Account edits and their events use a single SQLite transaction. Business event logging follows encrypted workspace publication. A crash or storage failure between writes can leave an event missing. Background jobs, exports and cloud activity are outside this history. Owner recovery and workspace key rotation are pending.
+Account edits and their events use a single SQLite transaction. Business event logging follows encrypted workspace publication. A crash or storage failure between writes can leave an event missing. Background jobs, exports and cloud activity are outside this history.
 
 ## 0.11.0 local roles
 

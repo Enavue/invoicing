@@ -41,6 +41,26 @@ window.addEventListener("DOMContentLoaded", async () => {
     await delay(70);
   }
   try {
+    const next = "synthetic-next-workspace";
+    if (sessionStorage.getItem("rotation-check")) {
+      sessionStorage.removeItem("rotation-check");
+      await fill('[name="phrase"]', next);
+      await click("Unlock");
+      await until(
+        () =>
+          find("button.account")?.textContent.includes("Synthetic Test Studio"),
+        "Rekeyed studio",
+        800,
+      );
+      find("button.account").click();
+      await click("Local accounts");
+      await until(
+        () => document.body.innerText.includes("Password reset required"),
+        "Staff reset",
+      );
+      document.title = "smoke-ok";
+      return;
+    }
     await fill('[name="phrase"]', "synthetic-test-workspace");
     if (window.createProfile)
       await fill('[name="confirm"]', "synthetic-test-workspace");
@@ -316,6 +336,35 @@ window.addEventListener("DOMContentLoaded", async () => {
         "local account",
         500,
       );
+      await click("← Business overview");
+      await click("Password & recovery");
+      await fill(
+        '.key-panel section:first-child [name="current"]',
+        "synthetic-test-workspace",
+      );
+      await click("Generate recovery code");
+      const code = await until(
+        () => find('[name="generated"]')?.value,
+        "Recovery enrollment",
+        800,
+      );
+      await fill('[name="code"]', code);
+      await click("Enable recovery");
+      await until(
+        () => document.body.innerText.includes("Recovery enabled."),
+        "Activation",
+        500,
+      );
+      await fill(
+        '.key-panel section:nth-child(2) [name="current"]',
+        "synthetic-test-workspace",
+      );
+      await fill('[name="phrase"]', next);
+      await fill('[name="confirm"]', next);
+      find('[name="ack"]').click();
+      sessionStorage.setItem("rotation-check", "1");
+      await click("Change password and rotate key");
+      await until(() => false, "Rotation reload", 1100);
     }
     document.title = "smoke-ok";
   } catch (error) {

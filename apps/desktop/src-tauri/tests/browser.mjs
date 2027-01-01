@@ -296,6 +296,41 @@ try {
       0,
     );
     console.log("Starter workflow and viewer login passed");
+    await click("Lock workspace");
+    await unlock();
+    await page.locator("button.account").click();
+    await click("Password & recovery");
+    const security = page.locator(".key-panel section").first();
+    await security.locator('[name="current"]').fill(password);
+    await click("Generate recovery code");
+    const recovery = await field("generated").inputValue({ timeout: 90000 });
+    assert.equal(recovery.length, 43);
+    await field("code").fill(recovery);
+    await click("Enable recovery");
+    await page.getByText(/Recovery enabled\./).waitFor();
+    await click("Lock workspace");
+    await click("Forgot owner password?");
+    const replacement = "new-" + crypto.randomUUID();
+    await field("code").fill(recovery);
+    await field("phrase").fill(replacement);
+    await field("confirm").fill(replacement);
+    await field("ack").check();
+    await click("Reset owner password");
+    await page
+      .getByText("Password reset", { exact: true })
+      .waitFor({ timeout: 120000 });
+    await click("Back to sign in");
+    await field("phrase").fill(replacement);
+    await click("Unlock");
+    await page
+      .locator("button.account")
+      .filter({ hasText: "Northwind Studio" })
+      .click({ timeout: 90000 });
+    await click("Local accounts");
+    await page
+      .getByText(/reviewer · Viewer · Password reset required/)
+      .waitFor();
+    console.log("Owner recovery, key change and retained business verified.");
     process.exitCode = 0;
   } else {
     await page.getByRole("link", { name: "Customers", exact: true }).click();
@@ -394,6 +429,10 @@ try {
     console.log("License release and Starter export passed.");
   }
 } catch (error) {
+  if (await field("generated").count())
+    await field("generated").evaluate((el) => {
+      el.value = "";
+    });
   console.error((await page.locator("body").innerText()).slice(0, 900));
   await page.screenshot({ path: join(out, "failure.png") });
   throw error;

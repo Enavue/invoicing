@@ -2,7 +2,7 @@
 
 Offline-first invoicing for Windows. Create a quote, turn it into an invoice, record payments and export a PDF from the same local workspace.
 
-**0.12.0 evaluation build** · Windows x64 · React, TypeScript, Tauri, Rust and SQLite
+**0.13.0 evaluation build** · Windows x64 · React, TypeScript, Tauri, Rust and SQLite
 
 [First invoice](docs/USER_GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 

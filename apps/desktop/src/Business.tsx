@@ -1,4 +1,5 @@
 import "./management.css";
+import { Keys } from "./Keys";
 import { Accounts, Activity, useLocal } from "./Accounts";
 import {
   Palette,
@@ -6,6 +7,7 @@ import {
   Users,
   History,
   DatabaseBackup,
+  KeyRound,
   Pencil,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -139,6 +141,7 @@ export function Business({
     ["Local accounts", "Users, roles and access", Users],
     ["Activity history", "Sign-ins and workspace changes", History],
     ["Backup & restore", "Encrypted copies and schedules", DatabaseBackup],
+    ["Password & recovery", "Owner password and encryption key", KeyRound],
   ] as const;
   if (profile && step === -1)
     return (
@@ -180,7 +183,7 @@ export function Business({
         <h2>Manage business</h2>
         <div className="biz-links">
           {links.map(([label, detail, Icon], i) =>
-            !owner && [3, 5].includes(i) ? null : (
+            !owner && [3, 5, 6].includes(i) ? null : (
               <button key={label} aria-label={label} onClick={() => setStep(i)}>
                 <Icon size={21} />
                 <span>
@@ -214,6 +217,7 @@ export function Business({
       )}
       {step === 3 && owner && <Accounts />}
       {step === 4 && <Activity />}
+      {step === 6 && owner && <Keys />}
       {step < 3 && (
         <section className={"setup " + (step || profile ? "wide" : "")}>
           <form

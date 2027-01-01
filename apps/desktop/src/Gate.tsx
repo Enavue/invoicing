@@ -1,4 +1,5 @@
 import "./login.css";
+import { Forgot } from "./Keys";
 import { LocalUser, type Identity } from "./Accounts";
 import { useEffect, useState, type ReactNode } from "react";
 import { LockKeyhole } from "lucide-react";
@@ -7,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 const access = (action: string, fields: object = {}) =>
   invoke<string>("access", { input: { action, ...fields } });
 export function Gate({ children }: { children: ReactNode }) {
+  const [forgot, recover] = useState(false);
   const [mode, setMode] = useState(connected ? "checking" : "demo");
   const cache = useQueryClient();
   const [who, setWho] = useState<Identity>();
@@ -104,7 +106,14 @@ export function Gate({ children }: { children: ReactNode }) {
       <section className="login-card">
         <LockKeyhole size={30} />
         <p className="login-brand">ENAVUE INVOICING</p>
-        {mode === "checking" ? (
+        {forgot ? (
+          <Forgot
+            back={() => {
+              fail("");
+              recover(false);
+            }}
+          />
+        ) : mode === "checking" ? (
           <p role="status">Checking workspace…</p>
         ) : mode === "error" ? (
           <>
@@ -119,7 +128,7 @@ export function Gate({ children }: { children: ReactNode }) {
             </h1>
             <p>
               {setup
-                ? "Close older versions first. Set one password for desktop and browser. Encryption starts when you confirm. Save your password securely. It cannot be reset."
+                ? "Close older versions first. Set one password for desktop and browser. Encryption starts when you confirm. Save your password securely. Enable an owner recovery code after setup."
                 : "Sign in as owner with the workspace password or use your local account. This window locks after 15 minutes of inactivity."}
             </p>
             <form
@@ -196,6 +205,15 @@ export function Gate({ children }: { children: ReactNode }) {
                 {busy ? "Please wait…" : setup ? "Encrypt and open" : "Unlock"}
               </button>
             </form>
+            {!setup && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => recover(true)}
+              >
+                Forgot owner password?
+              </button>
+            )}
           </>
         )}
       </section>

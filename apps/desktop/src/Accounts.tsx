@@ -11,7 +11,7 @@ export const LocalUser = createContext<Identity>({
   role: "Owner",
 });
 export const useLocal = () => useContext(LocalUser);
-type Member = Identity & { paused: boolean; version: string };
+type Member = Identity & { paused: boolean; reset: boolean; version: string };
 const manage = (action: string, fields: object = {}) =>
   invoke<Member[]>("access", { input: { action, ...fields } });
 export function Password() {
@@ -236,6 +236,7 @@ export function Accounts() {
             <strong>
               {u.name} · {u.role}
               {u.paused && " · Suspended"}
+              {u.reset && " · Password reset required"}
             </strong>
             <button
               onClick={() => {
