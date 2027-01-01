@@ -52,7 +52,7 @@ window.addEventListener("DOMContentLoaded", async () => {
         "Rekeyed studio",
         800,
       );
-      find("button.account").click();
+      if (!find(".biz-links")) find("button.account").click();
       await click("Local accounts");
       await until(
         () => document.body.innerText.includes("Password reset required"),

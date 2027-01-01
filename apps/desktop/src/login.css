@@ -13,7 +13,37 @@
   gap: 13px;
   margin-top: 18px;
 }
-.key-panel form .primary {
+.key-panel section.tools {
+  padding: 24px;
+}
+.key-panel section.tools h2 {
+  font-size: 20px;
+  line-height: 1.35;
+  margin-bottom: 10px;
+}
+.key-panel section.tools p {
+  margin: 8px 0;
+  color: var(--muted);
+}
+.key-panel section.tools form,
+.login-card form {
+  padding: 0;
+}
+.key-panel section.tools label,
+.login-card label {
+  margin: 0;
+}
+.key-panel .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.key-panel .choices button.primary {
+  width: auto;
+}
+.key-panel form button.primary,
+.key-panel form button.primary:hover:not(:disabled) {
+  padding: 12px 16px;
   margin: 0;
 }
 .key-panel details {

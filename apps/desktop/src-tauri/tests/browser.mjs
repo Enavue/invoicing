@@ -298,7 +298,8 @@ try {
     console.log("Starter workflow and viewer login passed");
     await click("Lock workspace");
     await unlock();
-    await page.locator("button.account").click();
+    if (!(await page.locator(".biz-links").count()))
+      await page.locator("button.account").click();
     await click("Password & recovery");
     const security = page.locator(".key-panel section").first();
     await security.locator('[name="current"]').fill(password);
@@ -325,7 +326,9 @@ try {
     await page
       .locator("button.account")
       .filter({ hasText: "Northwind Studio" })
-      .click({ timeout: 90000 });
+      .waitFor({ timeout: 90000 });
+    if (!(await page.locator(".biz-links").count()))
+      await page.locator("button.account").click();
     await click("Local accounts");
     await page
       .getByText(/reviewer · Viewer · Password reset required/)

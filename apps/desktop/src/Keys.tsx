@@ -288,7 +288,11 @@ export function Keys() {
           </form>
         </section>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" ref={(el) => el?.scrollIntoView({ block: "nearest" })}>
+          {error}
+        </p>
+      )}
     </div>
   );
 }
