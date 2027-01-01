@@ -16,7 +16,10 @@ window.addEventListener("DOMContentLoaded", async () => {
     const button = await until(
       () =>
         [...document.querySelectorAll("main button")].find(
-          (b) => b.textContent.trim() === label && b.matches(":enabled"),
+          (b) =>
+            (b.textContent.trim() === label ||
+              b.getAttribute("aria-label") === label) &&
+            b.matches(":enabled"),
         ),
       label,
     );
@@ -266,7 +269,21 @@ window.addEventListener("DOMContentLoaded", async () => {
       await click("Sign out");
     }
     if (window.createProfile) {
-      find('nav a[href*="settings"]').click();
+      find("button.account").click();
+      await click("Edit details");
+      if (
+        find('[name="name"]')?.value !== "Synthetic Test Studio" ||
+        find(".setup .eyebrow")
+      )
+        throw Error("Existing profile opened setup");
+      await click("← Business overview");
+      await click("Activity history");
+      await until(
+        () => find(".manage tbody")?.innerText.includes("owner"),
+        "Owner activity",
+      );
+      await click("← Business overview");
+      await click("Backup & restore");
       await fill('[name="destination"]', "Test drive");
       await fill('[name="interval"]', "1");
       await click("Save offsite schedule");
@@ -286,6 +303,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     }
     if (!window.createProfile) {
       find('nav a[href*="settings"]').click();
+      await click("Local accounts");
       await fill('[name="username"]', "desktopuser");
       await fill('[name="role"]', "Accountant");
       const pw = "desktop-" + crypto.randomUUID();

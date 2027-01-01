@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0 · Evaluation build
+
+- Open existing businesses on a management overview and reserve the wizard for new businesses.
+- Add Staff and Administrator roles, suspension, self-service staff password changes and shared login throttling.
+- Search local user activity across both launchers.
+
 ## 0.11.0 · Evaluation build
 
 - Sign in as owner with the existing workspace password in both Windows launchers.

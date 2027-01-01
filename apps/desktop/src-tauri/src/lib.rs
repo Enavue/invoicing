@@ -72,9 +72,10 @@ async fn recovery(app: AppHandle, input: Value) -> money::Result<Value> {
     license::guard(&data_dir(&app)?, "recovery", &input)?;
     tauri::async_runtime::spawn_blocking(move || {
         if input["action"] == "offsite" {
-            return offsite::run(&data_dir(&app)?, input["request"].clone());
+            return offsite::manual(&data_dir(&app)?, input["request"].clone());
         }
-        workspace(&app, "recovery", "", |db| recovery::run(db, input))
+        let action = input["action"].as_str().unwrap_or("").to_owned();
+        workspace(&app, "recovery", &action, |db| recovery::run(db, input))
     })
     .await
     .map_err(|_| "Recovery task interrupted.")?

@@ -268,7 +268,17 @@ impl Session {
             .active
             .as_ref()
             .is_some_and(|s| token.is_none_or(|t| s.token == t));
-        if matches!(action, "identity" | "users" | "account" | "remove") {
+        if matches!(
+            action,
+            "identity"
+                | "users"
+                | "account"
+                | "remove"
+                | "history"
+                | "suspend"
+                | "resume"
+                | "password"
+        ) {
             if !authorized {
                 return Err(LOCKED);
             }
@@ -276,8 +286,23 @@ impl Session {
             if action == "identity" {
                 return Ok(s.user.info());
             }
-            s.user.permit("manage", "")?;
             let _guard = lock(dir)?;
+            if !s.user.active(dir) {
+                return Err(LOCKED);
+            }
+            if action == "history" {
+                s.user.permit("history", "")?;
+                return crate::accounts::history(dir, &input);
+            }
+            if action == "password" {
+                crate::accounts::throttle(dir, &s.user.name)?;
+                let result = crate::accounts::change(dir, &s.user, &input);
+                if result.is_err() {
+                    crate::accounts::event(dir, &s.user.name, "Password change failed", "")?;
+                }
+                return result;
+            }
+            s.user.permit("manage", "")?;
             if action != "account" {
                 return crate::accounts::manage(dir, &input, None);
             }
@@ -322,15 +347,17 @@ impl Session {
                 return Err("Password already set. Reopen the app.");
             }
             let name = crate::accounts::name(&input)?;
+            crate::accounts::throttle(dir, &name)?;
             let secret = if name == "owner" {
                 vault::key(&input, &salt)?
             } else {
-                match crate::accounts::unlock(dir, name, &input) {
+                match crate::accounts::unlock(dir, name.clone(), &input) {
                     Ok((who, key)) => {
                         user = who;
                         key
                     }
                     Err(e) => {
+                        crate::accounts::event(dir, &name, "Login failed", "")?;
                         state.retry = Some(Instant::now() + Duration::from_secs(2));
                         return Err(e);
                     }
@@ -338,6 +365,7 @@ impl Session {
             };
             let key = Key { salt, key: secret };
             if let Err(err) = key.read(&path, MAGIC) {
+                crate::accounts::event(dir, &name, "Login failed", "")?;
                 state.retry = Some(Instant::now() + Duration::from_secs(2));
                 return Err(err);
             }
@@ -409,6 +437,7 @@ impl Session {
         };
         fs::write(dir.join(".workspace-protected"), b"1").map_err(|_| IO)?;
         let token = uuid::Uuid::new_v4().to_string();
+        crate::accounts::event(dir, &user.name, "Signed in", "")?;
         state.active = Some(Unlocked {
             user,
             key: Arc::new(key),
@@ -444,8 +473,44 @@ impl Session {
         let mut db = Database(key.read(&path, MAGIC)?, Some((dir.to_owned(), key.clone())));
         let changes = db.0.total_changes();
         let result = op(&mut db)?;
+        let mut entry = None;
+        if let Some((_, cmd, action)) = scope {
+            let label = match cmd {
+                "post" if changes != db.0.total_changes() => Some(action),
+                "backup" => Some("Backup created"),
+                "save_workspace" => Some("Profile saved"),
+                "recovery" => match action {
+                    "restore" => Some("Backup restored"),
+                    "protect" => Some("Encrypted backup"),
+                    "configure" => Some("Backup schedule"),
+                    _ => None,
+                },
+                _ => None,
+            };
+            if let Some(label) = label {
+                let target = if cmd == "post" {
+                    db.0.query_row(
+                        "SELECT target FROM audit ORDER BY version DESC LIMIT 1",
+                        [],
+                        |row| row.get::<_, String>(0),
+                    )
+                    .ok()
+                    .and_then(|v| uuid::Uuid::parse_str(&v).ok())
+                    .map(|v| v.to_string())
+                    .unwrap_or_default()
+                } else {
+                    String::new()
+                };
+                entry = Some((label, target));
+            }
+        }
         if changes != db.0.total_changes() {
             key.publish(&db.0, &path, MAGIC, true, None)?;
+        }
+        if let Some((label, target)) = entry {
+            crate::accounts::event(dir, &active.user.name, label, &target).map_err(|_| {
+                "Saved, but activity logging failed. Check local storage before continuing."
+            })?;
         }
         Ok(result)
     }

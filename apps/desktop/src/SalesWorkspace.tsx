@@ -77,7 +77,8 @@ export function Sales({
     go: (v) => {
       if (
         (role === "Viewer" && v.type === "draft") ||
-        ((role === "Viewer" || role === "Sales") && v.type === "pay")
+        ((role === "Viewer" || role === "Sales" || role === "Staff") &&
+          v.type === "pay")
       ) {
         setError("Your local role does not allow this action.");
         return;
@@ -122,7 +123,9 @@ export function Sales({
       )}
       {view.type === "list" ? (
         <>
-          {(role === "Owner" || role === "Accountant") &&
+          {(role === "Owner" ||
+            role === "Accountant" ||
+            role === "Administrator") &&
             (path === "customers" || path === "products") && (
               <Transfer
                 kind={path === "customers" ? "Customer" : "Item"}

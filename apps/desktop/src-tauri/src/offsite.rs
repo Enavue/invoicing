@@ -176,6 +176,21 @@ fn copy(root: &Path, c: &Connection, list: &[Target], target: &str) -> Result<()
     ))?;
     Ok(())
 }
+pub fn manual(
+    root: &std::path::Path,
+    input: serde_json::Value,
+) -> crate::money::Result<serde_json::Value> {
+    let label = match input["action"].as_str() {
+        Some("save") => Some("Offsite schedule saved"),
+        Some("now") => Some("Offsite backup requested"),
+        _ => None,
+    };
+    let result = run(root, input)?;
+    if let Some(label) = label {
+        crate::accounts::event(root, "owner", label, "")?;
+    }
+    Ok(result)
+}
 pub fn run(root: &Path, input: Value) -> Result<Value> {
     let mut conn = db(root)?;
     let tx = io(conn.transaction_with_behavior(TransactionBehavior::Immediate))?;

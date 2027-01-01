@@ -204,7 +204,29 @@ try {
   await reports.selectOption({ label: "Invoice summary" });
   await page.getByLabel("Closing status").selectOption("Unpaid");
   await page.locator(".report tbody").getByText("INV-00001").waitFor();
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.locator("button.account").click();
+  await page.getByText("BUSINESS OVERVIEW", { exact: true }).waitFor();
+  assert.equal(await page.getByText(/Step 1 of 3/i).count(), 0);
+  await click("Edit details");
+  assert.equal(await field("name").inputValue(), "Northwind Studio");
+  assert.equal(
+    await page.getByRole("button", { name: "Next", exact: true }).count(),
+    0,
+  );
+  await click("← Business overview");
+  await click("Contact & branding");
+  assert.equal(await field("email").inputValue(), "billing@example.test");
+  await click("← Business overview");
+  await click("Invoice defaults");
+  await field("prefix").waitFor();
+  await click("← Business overview");
+  await click("Activity history");
+  await page
+    .getByRole("cell", { name: "Payment", exact: true })
+    .first()
+    .waitFor();
+  await click("← Business overview");
+  await click("Backup & restore");
   await mkdir(join(root, "test-drive"));
   await field("destination").selectOption("Test drive");
   await field("interval").selectOption("24");
@@ -247,6 +269,8 @@ try {
     console.log("Encrypted backup reopened.");
   }
   if (!code) {
+    await click("← Business overview");
+    await click("Local accounts");
     const guest = "Viewer-" + crypto.randomUUID();
     await field("username").fill("reviewer");
     await field("ownerPassword").fill(password);
@@ -258,6 +282,8 @@ try {
     await accounts.locator('[name="confirm"]').fill(guest);
     await click("Create local account");
     await page.getByText("Account saved.").waitFor({ timeout: 60000 });
+    await click("Suspend");
+    await click("Resume");
     await click("Lock workspace");
     await page.getByRole("button", { name: "Unlock", exact: true }).waitFor();
     await field("username").fill("reviewer");
@@ -310,6 +336,7 @@ try {
       await exported(button, ext, join(out, "items." + ext));
     }
     await page.getByRole("link", { name: "Settings", exact: true }).click();
+    await click("Backup & restore");
     await page.getByLabel("Saved backups").selectOption({ index: 1 });
     await page.getByLabel("Unlock backup").fill(password);
     await click("Validate backup");
@@ -330,6 +357,7 @@ try {
     await page.getByText("Test Customer", { exact: true }).first().waitFor();
     assert.equal(await page.getByText("Atlas", { exact: true }).count(), 0);
     await page.getByRole("link", { name: "Settings", exact: true }).click();
+    await click("Backup & restore");
     await field("folder").fill("Daily");
     await field("hours").selectOption("24");
     await click("Save backup preferences");

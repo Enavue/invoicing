@@ -304,7 +304,8 @@ import { usePlan } from "./License";
 import { useLocal } from "./Accounts";
 export function Preview({ a, view }: { a: Actions; view: View }) {
   const { role } = useLocal();
-  const finance = role === "Owner" || role === "Accountant";
+  const finance =
+    role === "Owner" || role === "Accountant" || role === "Administrator";
   const { data, go, save, busy } = a;
   const p =
     view.type === "receipt"

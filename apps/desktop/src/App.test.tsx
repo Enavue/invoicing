@@ -134,6 +134,8 @@ test("validates and saves a new business with the selected currency", async () =
     },
   });
   await user.click(screen.getByRole("link", { name: "Settings" }));
+  expect(screen.queryByText(/Step 1 of 3/i)).toBeNull();
+  await user.click(await screen.findByText("Edit details"));
   expect(
     (await screen.findByLabelText<HTMLInputElement>("Business name")).value,
   ).toBe("Test Studio");

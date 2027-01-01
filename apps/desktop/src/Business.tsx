@@ -1,3 +1,13 @@
+import "./management.css";
+import { Accounts, Activity, useLocal } from "./Accounts";
+import {
+  Palette,
+  ReceiptText,
+  Users,
+  History,
+  DatabaseBackup,
+  Pencil,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -44,7 +54,8 @@ export function Business({
   const navigate = useNavigate(),
     cache = useQueryClient();
   const [recover, show] = useState(false);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(profile ? -1 : 0);
+  const owner = useLocal().role === "Owner";
   const [extra, setExtra] = useState<Preferences>({
     ...defaults,
     ...profile?.settings,
@@ -121,208 +132,288 @@ export function Business({
   }
   const steps = ["Business profile", "Contact & branding", "Invoice defaults"];
 
+  const links = [
+    ["Business details", "Name and reporting currency", Pencil],
+    ["Contact & branding", "Address, logo and printing", Palette],
+    ["Invoice defaults", "Tax, numbering and terms", ReceiptText],
+    ["Local accounts", "Users, roles and access", Users],
+    ["Activity history", "Sign-ins and workspace changes", History],
+    ["Backup & restore", "Encrypted copies and schedules", DatabaseBackup],
+  ] as const;
+  if (profile && step === -1)
+    return (
+      <section className="manage">
+        <div className="biz-head">
+          <div className="biz-logo">
+            {extra.logo ? (
+              <img src={extra.logo} alt="Business logo" />
+            ) : (
+              <Building2 size={28} />
+            )}
+          </div>
+          <div>
+            <small>BUSINESS OVERVIEW</small>
+            <h2>{profile.name}</h2>
+            <span>
+              {extra.email || "No contact email"}
+              {extra.phone && " · " + extra.phone}
+            </span>
+          </div>
+          <button onClick={() => setStep(0)}>
+            <Pencil size={16} />
+            Edit details
+          </button>
+        </div>
+        <dl>
+          {[
+            ["Currency", profile.currency],
+            ["Default tax", extra.taxLabel + " · " + extra.tax + "%"],
+            ["Invoice prefix", extra.prefix],
+            ["Template", extra.template],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <h2>Manage business</h2>
+        <div className="biz-links">
+          {links.map(([label, detail, Icon], i) =>
+            !owner && [3, 5].includes(i) ? null : (
+              <button key={label} aria-label={label} onClick={() => setStep(i)}>
+                <Icon size={21} />
+                <span>
+                  <strong>{label}</strong>
+                  <small>{detail}</small>
+                </span>
+                <ArrowRight size={16} />
+              </button>
+            ),
+          )}
+        </div>
+      </section>
+    );
   return (
     <>
-      <section className={"setup " + (step ? "wide" : "")}>
-        <form
-          onSubmit={handleSubmit((values) => {
-            if (step < 2 && !profile) {
-              setStep(step + 1);
-              return;
+      {profile && (
+        <button
+          className="biz-back"
+          onClick={() => {
+            if (!changed || confirm("Discard unsaved changes?")) {
+              reset();
+              setExtra({ ...defaults, ...profile.settings });
+              setError("");
+              mutation.reset();
+              setStep(-1);
             }
-            mutation.mutate({
-              ...values,
-              revision: profile?.revision ?? 0,
-              settings: extra,
-            });
-          })}
+          }}
         >
-          <div className="eyebrow">
-            <Building2 size={16} />
-            Step {step + 1} of 3
-          </div>
-          <h2>{!profile && !step ? "Welcome to Enavue" : steps[step]}</h2>
-          {!step && (
-            <>
-              <p>Configure your local invoicing workspace.</p>
-              {profile && (
-                <div className="choices">
-                  <button type="button" onClick={() => setStep(1)}>
-                    Templates & printing
-                  </button>
-                  <button type="button" onClick={() => setStep(2)}>
-                    Invoice defaults
-                  </button>
-                </div>
-              )}
-              <label>
-                Business name
-                <input
-                  {...register("name")}
-                  placeholder="e.g. Atlas Studio"
-                  aria-invalid={!!errors.name}
-                />
-              </label>
-              {errors.name && <small role="alert">{errors.name.message}</small>}
-              <label>
-                Default currency
-                <select {...register("currency")}>
-                  {Object.entries(currencies).map(([code, name]) => (
-                    <option key={code} value={code}>
-                      {code} — {name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <small className="hint">
-                Currency locks after the first item or document.
-              </small>
-            </>
-          )}
-          {step === 1 && (
-            <div className="fields">
-              {field("email", "Email", "email")}
-              {field("phone", "Phone")}
-              {field("address", "Business address", "area")}
-              {field("taxId", "Tax registration number")}
-              {field(
-                "template",
-                "Document template",
-                "text",
-                !paid
-                  ? [...new Set(["Modern", extra.template])]
-                  : ["Modern", "Classic", "Minimal", "Corporate"],
-              )}
-              {field("accent", "Brand color", "color")}
-              {field("spacing", "A4 print spacing", "text", [
-                "Standard",
-                "Compact",
-              ])}
-              {field("ink", "Print colors", "text", ["Color", "Monochrome"])}
-              <p className="hint">
-                Defaults apply to new or resaved drafts. Try other layouts in
-                the document preview before printing.
-              </p>
-              <label>
-                Logo · PNG or JPEG, up to 2 MB
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg"
-                  disabled={loading}
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0];
-                    if (!f) return;
-                    setLoading(true);
-                    setError("");
-                    try {
-                      const value = await logo(f);
-                      setExtra((prev) => ({ ...prev, logo: value }));
-                    } catch {
-                      setError("Choose a valid PNG or JPEG under 2 MB.");
-                    } finally {
-                      setLoading(false);
-                    }
-                  }}
-                />
-              </label>
-              {extra.logo && (
-                <div>
-                  <img className="logo" src={extra.logo} alt="Business logo" />
-                  <button
-                    type="button"
-                    onClick={() => setExtra({ ...extra, logo: "" })}
-                  >
-                    Remove logo
-                  </button>
-                </div>
-              )}
-              {logoError && <small role="alert">{logoError}</small>}
-            </div>
-          )}
-          {step === 2 && (
-            <div className="fields">
-              {field("prefix", "Invoice prefix")}
-              {field("start", "Starting number (minimum)")}
-              {field("taxLabel", "Tax label")}
-              {field("tax", "Default tax %")}
-              {field("format", "Date format", "text", [
-                "DD/MM/YYYY",
-                "MM/DD/YYYY",
-                "YYYY-MM-DD",
-              ])}
-              {field(
-                "year",
-                "Financial year starts",
-                "text",
-                Array.from({ length: 12 }, (_, m) =>
-                  new Date(2026, m, 1).toLocaleString("en", { month: "long" }),
-                ),
-              )}
-              {field("instructions", "Payment instructions", "area")}
-              {field("terms", "Default terms", "area")}
-            </div>
-          )}
-          <div className="steps">
-            {step > 0 && (
-              <button type="button" onClick={() => setStep(step - 1)}>
-                Back
-              </button>
-            )}
-            {profile && step < 2 && (
-              <button type="button" onClick={() => setStep(step + 1)}>
-                Next
-              </button>
-            )}
-            <button
-              className="primary"
-              disabled={
-                loading ||
-                mutation.isPending ||
-                (!connected && (!!profile || step === 2))
+          ← Business overview
+        </button>
+      )}
+      {step === 3 && owner && <Accounts />}
+      {step === 4 && <Activity />}
+      {step < 3 && (
+        <section className={"setup " + (step || profile ? "wide" : "")}>
+          <form
+            onSubmit={handleSubmit((values) => {
+              if (step < 2 && !profile) {
+                setStep(step + 1);
+                return;
               }
-            >
-              {mutation.isPending
-                ? "Saving…"
-                : profile
-                  ? "Save changes"
-                  : step < 2
-                    ? "Continue"
-                    : "Create workspace"}
-              <ArrowRight size={16} />
-            </button>
-          </div>
-          {!connected && (
-            <p className="notice">
-              Development preview. Open Enavue Browser.exe to work with local
-              records.
-            </p>
-          )}
-          {mutation.isError && (
-            <small role="alert">
-              {String(mutation.error) === "CONFLICT"
-                ? "Another window saved changes. Reopen the app to review them."
-                : message(mutation.error)}
-            </small>
-          )}
-          {mutation.isSuccess && !changed && (
-            <p role="status">Saved on this device.</p>
-          )}
-        </form>
-        {!step && (
-          <div className="art">
-            <img src="/invoice.svg" alt="" />
-            <div>
-              <ShieldCheck size={19} />
-              <strong>Private by default</strong>
+              mutation.mutate({
+                ...values,
+                revision: profile?.revision ?? 0,
+                settings: extra,
+              });
+            })}
+          >
+            {!profile && (
+              <div className="eyebrow">
+                <Building2 size={16} />
+                Step {step + 1} of 3
+              </div>
+            )}
+            <h2>{!profile && !step ? "Welcome to Enavue" : steps[step]}</h2>
+            {!step && (
+              <>
+                {!profile && <p>Configure your local invoicing workspace.</p>}
+                <label>
+                  Business name
+                  <input
+                    {...register("name")}
+                    placeholder="e.g. Atlas Studio"
+                    aria-invalid={!!errors.name}
+                  />
+                </label>
+                {errors.name && (
+                  <small role="alert">{errors.name.message}</small>
+                )}
+                <label>
+                  Default currency
+                  <select {...register("currency")}>
+                    {Object.entries(currencies).map(([code, name]) => (
+                      <option key={code} value={code}>
+                        {code} — {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <small className="hint">
+                  Currency locks after the first item or document.
+                </small>
+              </>
+            )}
+            {step === 1 && (
+              <div className="fields">
+                {field("email", "Email", "email")}
+                {field("phone", "Phone")}
+                {field("address", "Business address", "area")}
+                {field("taxId", "Tax registration number")}
+                {field(
+                  "template",
+                  "Document template",
+                  "text",
+                  !paid
+                    ? [...new Set(["Modern", extra.template])]
+                    : ["Modern", "Classic", "Minimal", "Corporate"],
+                )}
+                {field("accent", "Brand color", "color")}
+                {field("spacing", "A4 print spacing", "text", [
+                  "Standard",
+                  "Compact",
+                ])}
+                {field("ink", "Print colors", "text", ["Color", "Monochrome"])}
+                <p className="hint">
+                  Defaults apply to new or resaved drafts. Try other layouts in
+                  the document preview before printing.
+                </p>
+                <label>
+                  Logo · PNG or JPEG, up to 2 MB
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    disabled={loading}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      setLoading(true);
+                      setError("");
+                      try {
+                        const value = await logo(f);
+                        setExtra((prev) => ({ ...prev, logo: value }));
+                      } catch {
+                        setError("Choose a valid PNG or JPEG under 2 MB.");
+                      } finally {
+                        setLoading(false);
+                      }
+                    }}
+                  />
+                </label>
+                {extra.logo && (
+                  <div>
+                    <img
+                      className="logo"
+                      src={extra.logo}
+                      alt="Business logo"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setExtra({ ...extra, logo: "" })}
+                    >
+                      Remove logo
+                    </button>
+                  </div>
+                )}
+                {logoError && <small role="alert">{logoError}</small>}
+              </div>
+            )}
+            {step === 2 && (
+              <div className="fields">
+                {field("prefix", "Invoice prefix")}
+                {field("start", "Starting number (minimum)")}
+                {field("taxLabel", "Tax label")}
+                {field("tax", "Default tax %")}
+                {field("format", "Date format", "text", [
+                  "DD/MM/YYYY",
+                  "MM/DD/YYYY",
+                  "YYYY-MM-DD",
+                ])}
+                {field(
+                  "year",
+                  "Financial year starts",
+                  "text",
+                  Array.from({ length: 12 }, (_, m) =>
+                    new Date(2026, m, 1).toLocaleString("en", {
+                      month: "long",
+                    }),
+                  ),
+                )}
+                {field("instructions", "Payment instructions", "area")}
+                {field("terms", "Default terms", "area")}
+              </div>
+            )}
+            <div className="steps">
+              {!profile && step > 0 && (
+                <button type="button" onClick={() => setStep(step - 1)}>
+                  Back
+                </button>
+              )}
+
+              <button
+                className="primary"
+                disabled={
+                  loading ||
+                  mutation.isPending ||
+                  (!connected && (!!profile || step === 2))
+                }
+              >
+                {mutation.isPending
+                  ? "Saving…"
+                  : profile
+                    ? "Save changes"
+                    : step < 2
+                      ? "Continue"
+                      : "Create workspace"}
+                <ArrowRight size={16} />
+              </button>
             </div>
-            <p>
-              Work offline with your data stored locally.
-              <br /> No cloud account required.
-            </p>
-          </div>
-        )}
-      </section>
+            {!connected && (
+              <p className="notice">
+                Development preview. Open Enavue Browser.exe to work with local
+                records.
+              </p>
+            )}
+            {mutation.isError && (
+              <small role="alert">
+                {String(mutation.error) === "CONFLICT"
+                  ? "Another window saved changes. Reopen the app to review them."
+                  : message(mutation.error)}
+              </small>
+            )}
+            {mutation.isSuccess && !changed && (
+              <p role="status">Saved on this device.</p>
+            )}
+          </form>
+          {!profile && !step && (
+            <div className="art">
+              <img src="/invoice.svg" alt="" />
+              <div>
+                <ShieldCheck size={19} />
+                <strong>Private by default</strong>
+              </div>
+              <p>
+                Work offline with your data stored locally.
+                <br /> No cloud account required.
+              </p>
+            </div>
+          )}
+        </section>
+      )}
       {connected &&
+        owner &&
+        (!profile || step === 5) &&
         (profile ? (
           <Recovery onRestored={onRestored} active dirty={changed} />
         ) : (

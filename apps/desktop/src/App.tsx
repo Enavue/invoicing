@@ -35,7 +35,7 @@ const CloudPanel = lazy(async () => ({
   default: (await import("./Cloud")).CloudPanel,
 }));
 
-import { Accounts, useLocal } from "./Accounts";
+import { Password, useLocal } from "./Accounts";
 const allPages = [
   ["dashboard", "Dashboard", LayoutDashboard, ""],
   [
@@ -83,11 +83,14 @@ const allPages = [
 export function App() {
   const identity = useLocal();
   const owner = identity.role === "Owner";
+  const manager = owner || identity.role === "Administrator";
   const pages = allPages.filter(
     ([slug]) =>
-      owner || !["cloud", "license", "settings", "automation"].includes(slug),
+      owner ||
+      (manager && ["settings", "automation"].includes(slug)) ||
+      !["cloud", "license", "settings", "automation"].includes(slug),
   );
-  const { pathname } = useLocation();
+  const { pathname, key: locationKey } = useLocation();
   const [path, title, Icon, description] =
     pages.find(([slug]) => "/" + slug === pathname) ?? allPages[0];
   const navigate = useNavigate();
@@ -208,8 +211,8 @@ export function App() {
         </nav>
         <button
           className="account"
-          onClick={() => go(owner ? "settings" : "dashboard")}
-          title={owner ? "Business settings" : "Dashboard"}
+          onClick={() => go(manager ? "settings" : "dashboard")}
+          title={manager ? "Business settings" : "Dashboard"}
         >
           <Building2 size={19} />
           <span>
@@ -232,6 +235,7 @@ export function App() {
             <Search size={17} />
             Search pages…<kbd>Ctrl K</kbd>
           </button>
+          {!owner && <Password />}
           <div className="storage">
             {native && (
               <button
@@ -283,7 +287,11 @@ export function App() {
         </header>
         <main>
           <div className="heading">
-            <h1>{title}</h1>
+            <h1>
+              {path === "settings" && query.data
+                ? "Business management"
+                : title}
+            </h1>
             <time>
               <CalendarDays size={16} />
               {new Intl.DateTimeFormat("en-GB", {
@@ -309,11 +317,7 @@ export function App() {
               discards this session.
             </p>
           )}
-          {owner &&
-            connected &&
-            path === "settings" &&
-            !!query.data &&
-            !query.data.demo && <Accounts />}
+
           <Suspense fallback={<p role="status">Loading page…</p>}>
             {restored ? (
               <section className="tools">
@@ -370,7 +374,7 @@ export function App() {
             ) : (
               <Business
                 onRestored={setRestored}
-                key={path + (query.data?.revision ?? 0)}
+                key={path + (query.data?.revision ?? 0) + locationKey}
                 profile={query.data}
                 onDirty={setDirty}
               />

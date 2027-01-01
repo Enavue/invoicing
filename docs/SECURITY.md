@@ -1,5 +1,11 @@
 # Threat model and controls
 
+## 0.12.0 account controls and activity
+
+Use current versions of both launchers. Earlier versions do not enforce suspension. The local accounts database holds suspension state and a session generation alongside plaintext event metadata (timestamps, usernames, operation labels and optional account or record identifiers). Protect this directory with Windows permissions. The log is local, editable by anyone with filesystem access, excluded from workspace backups and separate from the encrypted ledger. Login failures are counted across launchers. A Windows user with filesystem control could remove this protection.
+
+Account edits and their events use a single SQLite transaction. Business event logging follows encrypted workspace publication. A crash or storage failure between writes can leave an event missing. Background jobs, exports and cloud activity are outside this history. Owner recovery and workspace key rotation are pending.
+
 ## 0.11.0 local roles
 
 Each launcher supports one active identity. The reserved owner uses the workspace password. The local accounts.sqlite3 file stores usernames, roles and versions in clear text and an authenticated encrypted copy of the workspace key per account. The password-derived wrapping key uses an independent salt. The associated data binds the username, role and version. The hosts check membership and operation permissions on requests. Changes invalidate previous grants on the next check. Already displayed data and exported files may remain visible.

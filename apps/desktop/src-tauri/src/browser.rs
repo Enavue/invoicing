@@ -137,7 +137,7 @@ fn dispatch(host: Host, call: Call) -> money::Result<Value> {
         && call.args["input"]["action"] == "offsite"
         && host.session.is_some()
     {
-        return crate::offsite::run(&host.root, call.args["input"]["request"].clone());
+        return crate::offsite::manual(&host.root, call.args["input"]["request"].clone());
     }
     let parse_error = |_: serde_json::Error| "Check the submitted values.";
     let args = &call.args;
@@ -301,6 +301,31 @@ let session=crate::access::Session::default(); host.session=Some(session.clone()
         assert!(create("owner", "Sales", "").is_err());
         assert!(create("guest", "Owner", "").is_err());
         let users = create("guest", "Viewer", "").unwrap();
+        let version = &users[0]["version"];
+        let toggle = |action: &str| {
+            owner.command(
+                dir,
+                json!({"action":action,"username":"guest","version":version}),
+                None,
+            )
+        };
+        let old = crate::access::Session::default();
+        old.command(
+            dir,
+            json!({"action":"login","username":"guest","phrase":phrase}),
+            None,
+        )
+        .unwrap();
+        toggle("suspend").unwrap();
+        assert!(old.permit(dir, None, "ledger", "").is_err());
+        assert!(crate::accounts::unlock(dir, "guest".into(), &json!({"phrase":phrase})).is_err());
+        toggle("resume").unwrap();
+        assert!(old.permit(dir, None, "ledger", "").is_err());
+        let history = owner
+            .command(dir, json!({"action":"history","search":"guest"}), None)
+            .unwrap();
+        assert_eq!(history[0]["action"], "Account resumed");
+        assert!(!history.to_string().contains(&phrase));
         let login = || {
             send(
                 "access",

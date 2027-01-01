@@ -95,7 +95,10 @@ function Grid({
         )}
         {create &&
           role !== "Viewer" &&
-          !(role === "Sales" && button === "Record payment") && (
+          !(
+            (role === "Sales" || role === "Staff") &&
+            button === "Record payment"
+          ) && (
             <button className="primary" onClick={create}>
               <Plus size={16} />
               {button}

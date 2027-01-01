@@ -4,16 +4,193 @@ import { invoke } from "./transport";
 import { message } from "./sales";
 export type Identity = {
   name: string;
-  role: "Owner" | "Accountant" | "Sales" | "Viewer";
+  role: "Owner" | "Administrator" | "Staff" | "Accountant" | "Sales" | "Viewer";
 };
 export const LocalUser = createContext<Identity>({
   name: "owner",
   role: "Owner",
 });
 export const useLocal = () => useContext(LocalUser);
-type Member = Identity & { version: string };
+type Member = Identity & { paused: boolean; version: string };
 const manage = (action: string, fields: object = {}) =>
   invoke<Member[]>("access", { input: { action, ...fields } });
+export function Password() {
+  const [opened, set] = useState(false),
+    [busy, wait] = useState(false),
+    [error, fail] = useState("");
+  return (
+    <>
+      <button onClick={() => set(true)}>My password</button>
+      {opened && (
+        <dialog
+          ref={(el) => {
+            if (el && !el.open) el.showModal();
+          }}
+          onCancel={() => set(false)}
+        >
+          <form
+            className="tools"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const data = Object.fromEntries(new FormData(form));
+              if (data.phrase !== data.confirm) {
+                fail("Passwords do not match.");
+                return;
+              }
+              wait(true);
+              try {
+                await manage("password", data);
+                form.reset();
+                location.reload();
+              } catch (e) {
+                fail(message(e));
+              } finally {
+                wait(false);
+              }
+            }}
+          >
+            <h2>Change my password</h2>
+            <p>Sign in again on each device after saving.</p>
+            {[
+              ["current", "Current password"],
+              ["phrase", "New password"],
+              ["confirm", "Repeat password"],
+            ].map(([name, label]) => (
+              <label key={name}>
+                {label}
+                <input
+                  name={name}
+                  type="password"
+                  minLength={12}
+                  required
+                  maxLength={128}
+                  autoComplete={
+                    name === "current" ? "current-password" : "new-password"
+                  }
+                />
+              </label>
+            ))}
+            {error && <p role="alert">{error}</p>}
+            <div className="choices">
+              <button disabled={busy}>Change password</button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  set(false);
+                  fail("");
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </dialog>
+      )}
+    </>
+  );
+}
+type EventRow = {
+  id: number;
+  actor: string;
+  action: string;
+  subject: string;
+  at: number;
+};
+export function Activity() {
+  const [search, filter] = useState(""),
+    [pages, page] = useState<number[]>([]);
+  const before = pages.at(-1);
+  const list = useQuery({
+    queryKey: ["activity", search, before],
+    queryFn: () =>
+      invoke<EventRow[]>("access", {
+        input: { action: "history", search, before },
+      }),
+    retry: false,
+  });
+  return (
+    <section className="tools manage">
+      <h2>Activity history</h2>
+      <p>Local activity since version 0.12.0 · Times shown in your time zone</p>
+      <form
+        className="choices"
+        onSubmit={(e) => {
+          e.preventDefault();
+          filter(String(new FormData(e.currentTarget).get("search")).trim());
+          page([]);
+        }}
+      >
+        <label>
+          Search activity
+          <input
+            name="search"
+            placeholder="User, action or record ID"
+            maxLength={100}
+          />
+        </label>
+        <button>Search</button>
+        <button
+          type="button"
+          onClick={() => {
+            page([]);
+            void list.refetch();
+          }}
+        >
+          Refresh
+        </button>
+      </form>
+      {list.isError ? (
+        <p role="alert">Cannot load activity. Try refreshing.</p>
+      ) : list.isPending ? (
+        <p>Loading…</p>
+      ) : !list.data.length ? (
+        <p>No matching activity.</p>
+      ) : (
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                {["Date and time", "User", "Action", "Account or record"].map(
+                  (x) => (
+                    <th key={x}>{x}</th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {list.data.slice(0, 50).map((e) => (
+                <tr key={e.id}>
+                  <td>{new Date(e.at * 1000).toLocaleString()}</td>
+                  <td>{e.actor}</td>
+                  <td>{e.action}</td>
+                  <td>{e.subject || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="choices">
+        <button
+          disabled={!pages.length}
+          onClick={() => page(pages.slice(0, -1))}
+        >
+          Newer
+        </button>
+        <button
+          disabled={(list.data?.length ?? 0) <= 50}
+          onClick={() => {
+            if (list.data?.[49]) page([...pages, list.data[49].id]);
+          }}
+        >
+          Older
+        </button>
+      </div>
+    </section>
+  );
+}
 export function Accounts() {
   const list = useQuery({
     queryKey: ["local-users"],
@@ -42,9 +219,10 @@ export function Accounts() {
       <h2>Local accounts</h2>
       <p>
         Owner manages settings, accounts, backups, cloud sync and licensing. All
-        users can view and export records. Sales can maintain the directory and
-        issue documents. Accountants can also import records, void invoices and
-        manage payments.
+        users can view and export records. Staff and Sales can maintain the
+        directory and issue documents. Accountants can also import records, void
+        invoices and manage payments. Administrators can also edit the business,
+        use automation and review activity.
       </p>
       <fieldset disabled={busy}>
         <p>
@@ -57,6 +235,7 @@ export function Accounts() {
           <div className="choices" key={u.version}>
             <strong>
               {u.name} · {u.role}
+              {u.paused && " · Suspended"}
             </strong>
             <button
               onClick={() => {
@@ -65,6 +244,24 @@ export function Accounts() {
               }}
             >
               Edit access
+            </button>
+            <button
+              onClick={() => {
+                if (
+                  confirm(
+                    (u.paused ? "Resume" : "Suspend") +
+                      " access for " +
+                      u.name +
+                      "?",
+                  )
+                )
+                  void apply(u.paused ? "resume" : "suspend", {
+                    username: u.name,
+                    version: u.version,
+                  });
+              }}
+            >
+              {u.paused ? "Resume" : "Suspend"}
             </button>
             <button
               onClick={() => {
@@ -116,6 +313,8 @@ export function Accounts() {
             Local role
             <select name="role" defaultValue={editing?.role ?? "Viewer"}>
               <option>Viewer</option>
+              <option>Staff</option>
+              <option>Administrator</option>
               <option>Sales</option>
               <option>Accountant</option>
             </select>

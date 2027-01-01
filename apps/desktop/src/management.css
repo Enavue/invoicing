@@ -1,0 +1,120 @@
+.manage {
+  max-width: 1100px;
+  overflow-wrap: anywhere;
+}
+.biz-head,
+.manage dl,
+.biz-links button {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 23px;
+}
+.biz-head {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+}
+.biz-logo {
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--tint);
+  color: var(--accent);
+}
+.biz-logo img {
+  max-height: 72px;
+  max-width: 72px;
+  object-fit: contain;
+}
+.biz-head button {
+  margin-left: auto;
+  border-radius: 9px;
+  padding: 11px 17px;
+  background: #2955dc;
+  color: white;
+}
+.biz-head button:hover:not(:disabled) {
+  background: #1743c0;
+}
+.biz-head small {
+  font-size: 11px;
+  letter-spacing: 0.11em;
+  color: var(--accent);
+  font-weight: 700;
+}
+.manage .biz-head h2 {
+  font-size: 25px;
+  margin: 4px 0;
+}
+.manage dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 17px;
+  margin: 0 0 28px;
+  border-radius: 0 0 16px 16px;
+}
+.manage dt,
+.biz-head span,
+.biz-links small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.manage dd {
+  font-weight: 650;
+  margin: 5px 0 0;
+  font-size: 16px;
+}
+.biz-links {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(292px, 100%), 1fr));
+  margin-top: 14px;
+}
+.biz-links button {
+  text-align: left;
+  gap: 16px;
+  min-height: 100px;
+  padding: 19px;
+}
+.biz-links button:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.biz-links svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.biz-links svg:last-child {
+  margin-left: auto;
+}
+.biz-links small {
+  display: block;
+  margin-top: 5px;
+  font-weight: 400;
+}
+.biz-back {
+  color: var(--accent);
+  margin: 0 0 16px;
+  padding: 6px 0;
+}
+.manage table {
+  width: 100%;
+  text-align: left;
+}
+.manage th,
+.manage td {
+  border-bottom: 1px solid var(--border);
+  padding: 12px;
+}
+.manage th {
+  background: var(--tint);
+}
+.manage .scroll {
+  overflow: auto;
+}
