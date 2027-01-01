@@ -213,6 +213,7 @@ fn header(dir: &Path) -> Result<Option<[u8; 16]>> {
     }
 }
 struct Unlocked {
+    user: crate::accounts::User,
     key: Arc<Key>,
     last: Instant,
     token: String,
@@ -246,14 +247,52 @@ impl Session {
         }
         Ok(())
     }
+    pub fn permit(&self, dir: &Path, token: Option<&str>, op: &str, action: &str) -> Result<bool> {
+        let mut state = self.0.lock().map_err(|_| IO)?;
+        Self::expire(&mut state);
+        let s = state.active.as_ref().ok_or(LOCKED)?;
+        if token.is_some_and(|t| t != s.token) || !s.user.active(dir) {
+            return Err(LOCKED);
+        }
+        s.user.permit(op, action)?;
+        Ok(s.user.name == "owner")
+    }
     pub fn command(&self, dir: &Path, input: Value, token: Option<&str>) -> Result<Value> {
         let mut state = self.0.lock().map_err(|_| IO)?;
         Self::expire(&mut state);
+        if state.active.as_ref().is_some_and(|s| !s.user.active(dir)) {
+            state.active = None;
+        }
         let action = input["action"].as_str().ok_or(LOCKED)?;
         let authorized = state
             .active
             .as_ref()
             .is_some_and(|s| token.is_none_or(|t| s.token == t));
+        if matches!(action, "identity" | "users" | "account" | "remove") {
+            if !authorized {
+                return Err(LOCKED);
+            }
+            let s = state.active.as_ref().ok_or(LOCKED)?;
+            if action == "identity" {
+                return Ok(s.user.info());
+            }
+            s.user.permit("manage", "")?;
+            let _guard = lock(dir)?;
+            if action != "account" {
+                return crate::accounts::manage(dir, &input, None);
+            }
+            let mut raw = vault::derive(&json!({"phrase":input["ownerPassword"]}), &s.key.salt)?;
+            let check = Key {
+                salt: s.key.salt,
+                key: vault::workspace_key(&raw)?,
+            };
+            check
+                .read(&dir.join("workspace.sqlite3"), MAGIC)
+                .map_err(|_| "Confirm your owner password.")?;
+            let result = crate::accounts::manage(dir, &input, Some(&raw));
+            raw.fill(0);
+            return result;
+        }
         if action == "lock" || action == "touch" {
             if !authorized {
                 return Err(LOCKED);
@@ -277,14 +316,27 @@ impl Session {
             return Err("Wait a moment before trying again.");
         }
         let path = dir.join("workspace.sqlite3");
+        let mut user = crate::accounts::User::owner();
         let key = if let Some(salt) = existing {
             if action != "login" {
                 return Err("Password already set. Reopen the app.");
             }
-            let key = Key {
-                salt,
-                key: vault::key(&input, &salt)?,
+            let name = crate::accounts::name(&input)?;
+            let secret = if name == "owner" {
+                vault::key(&input, &salt)?
+            } else {
+                match crate::accounts::unlock(dir, name, &input) {
+                    Ok((who, key)) => {
+                        user = who;
+                        key
+                    }
+                    Err(e) => {
+                        state.retry = Some(Instant::now() + Duration::from_secs(2));
+                        return Err(e);
+                    }
+                }
             };
+            let key = Key { salt, key: secret };
             if let Err(err) = key.read(&path, MAGIC) {
                 state.retry = Some(Instant::now() + Duration::from_secs(2));
                 return Err(err);
@@ -358,6 +410,7 @@ impl Session {
         fs::write(dir.join(".workspace-protected"), b"1").map_err(|_| IO)?;
         let token = uuid::Uuid::new_v4().to_string();
         state.active = Some(Unlocked {
+            user,
             key: Arc::new(key),
             last: Instant::now(),
             token: token.clone(),
@@ -365,10 +418,28 @@ impl Session {
         Ok(json!(token))
     }
     pub fn run<T>(&self, dir: &Path, op: impl FnOnce(&mut Database) -> Result<T>) -> Result<T> {
+        self.checked(dir, None, op)
+    }
+    pub fn checked<T>(
+        &self,
+        dir: &Path,
+        scope: Option<(Option<&str>, &str, &str)>,
+        op: impl FnOnce(&mut Database) -> Result<T>,
+    ) -> Result<T> {
         let mut state = self.0.lock().map_err(|_| IO)?;
         Self::expire(&mut state);
-        let key = &state.active.as_ref().ok_or(LOCKED)?.key;
+        let active = state.active.as_ref().ok_or(LOCKED)?;
+        if let Some((token, op, action)) = scope {
+            if token.is_some_and(|t| t != active.token) {
+                return Err(LOCKED);
+            }
+            active.user.permit(op, action)?;
+        }
+        let key = &active.key;
         let _file = lock(dir)?;
+        if !active.user.active(dir) {
+            return Err(LOCKED);
+        }
         let path = dir.join("workspace.sqlite3");
         let mut db = Database(key.read(&path, MAGIC)?, Some((dir.to_owned(), key.clone())));
         let changes = db.0.total_changes();

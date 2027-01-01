@@ -121,9 +121,18 @@ fn dispatch(host: Host, call: Call) -> money::Result<Value> {
             None => Ok(json!("demo")),
         };
     }
-    if let Some(session) = &host.session {
-        session.authorize(token)?;
+    let action = if call.command == "post" {
+        &call.args["request"]["action"]
+    } else {
+        &call.args["input"]["action"]
     }
+    .as_str()
+    .unwrap_or("")
+    .to_owned();
+    let owner = match &host.session {
+        Some(session) => session.permit(&host.root, token, &call.command, &action)?,
+        None => true,
+    };
     if call.command == "recovery"
         && call.args["input"]["action"] == "offsite"
         && host.session.is_some()
@@ -131,7 +140,7 @@ fn dispatch(host: Host, call: Call) -> money::Result<Value> {
         return crate::offsite::run(&host.root, call.args["input"]["request"].clone());
     }
     let parse_error = |_: serde_json::Error| "Check the submitted values.";
-    let args = call.args;
+    let args = &call.args;
     crate::license::guard(
         &host.root,
         &call.command,
@@ -142,7 +151,13 @@ fn dispatch(host: Host, call: Call) -> money::Result<Value> {
         },
     )?;
     let operation = |db: &mut crate::store::Database| match call.command.as_str() {
-        "entitlement" => crate::license::command(&host.root, args["input"].clone()),
+        "entitlement" => {
+            let mut data = crate::license::command(&host.root, args["input"].clone())?;
+            if !owner {
+                data["token"] = Value::Null;
+            }
+            Ok(data)
+        }
         "read_workspace" => Ok(json!(db.read()?)),
         "save_workspace" => Ok(json!(
             db.save(serde_json::from_value(args["input"].clone()).map_err(parse_error)?)?
@@ -161,7 +176,7 @@ fn dispatch(host: Host, call: Call) -> money::Result<Value> {
         _ => Err("Unknown command."),
     };
     if let Some(session) = &host.session {
-        session.run(&host.root, operation)
+        session.checked(&host.root, Some((token, &call.command, &action)), operation)
     } else {
         operation(&mut crate::open_at(&host.root)?)
     }
@@ -255,6 +270,105 @@ let session=crate::access::Session::default(); host.session=Some(session.clone()
     }
     use super::*;
     use tower::ServiceExt;
+    #[test]
+    fn accounts_across_launchers() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let owner = crate::access::Session::default();
+        let master = Uuid::new_v4().to_string();
+        let phrase = Uuid::new_v4().to_string();
+        owner
+            .command(
+                dir,
+                json!({"action":"setup","phrase":master,"confirm":master}),
+                None,
+            )
+            .unwrap();
+        let mut host = Host::new("127.0.0.1:8765".parse().unwrap(), dir.to_owned());
+        host.session = Some(crate::access::Session::default());
+        let send = |command: &str, args: Value| {
+            dispatch(
+                host.clone(),
+                Call {
+                    command: command.into(),
+                    args,
+                },
+            )
+        };
+        let create = |name: &str, role: &str, version: &str| {
+            owner.command(dir,json!({"action":"account","username":name,"role":role,"phrase":phrase,"version":version,"ownerPassword":master}),None)
+        };
+        assert!(create("owner", "Sales", "").is_err());
+        assert!(create("guest", "Owner", "").is_err());
+        let users = create("guest", "Viewer", "").unwrap();
+        let login = || {
+            send(
+                "access",
+                json!({"input":{"action":"login","username":"Guest","phrase":phrase}}),
+            )
+            .unwrap()
+        };
+        let token = login();
+        assert!(send("read_workspace", json!({"session":token})).is_ok());
+        for cmd in [
+            "post",
+            "save_workspace",
+            "recovery",
+            "backup",
+            "sync_workspace",
+            "automation",
+            "entitlement",
+        ] {
+            assert!(send(
+                cmd,
+                json!({"session":token,"request":{"action":"Payment"},"input":{"action":"clear"}})
+            )
+            .is_err());
+        }
+        assert!(send(
+            "access",
+            json!({"session":token,"input":{"action":"users"}})
+        )
+        .is_err());
+        let v = users[0]["version"].as_str().unwrap();
+        let changed = create("guest", "Sales", v).unwrap();
+        assert!(send("read_workspace", json!({"session":token})).is_err());
+        let token = login();
+        let local = crate::access::Session::default();
+        local
+            .command(
+                dir,
+                json!({"action":"login","username":"guest","phrase":phrase}),
+                None,
+            )
+            .unwrap();
+        assert!(local.permit(dir, None, "post", "Draft").is_ok());
+        assert!(local.permit(dir, None, "post", "Payment").is_err());
+        assert!(local.permit(dir, None, "post", "Void").is_err());
+        assert!(local.permit(dir, None, "recovery", "").is_err());
+        assert!(owner
+            .command(
+                dir,
+                json!({"action":"remove","username":"guest","version":v}),
+                None
+            )
+            .is_err());
+        owner
+            .command(
+                dir,
+                json!({"action":"remove","username":"guest","version":changed[0]["version"]}),
+                None,
+            )
+            .unwrap();
+        assert!(local.run(dir, |db| db.ledger()).is_err());
+        assert!(send("read_workspace", json!({"session":token})).is_err());
+        assert!(send(
+            "access",
+            json!({"input":{"action":"login","username":"guest","phrase":phrase}})
+        )
+        .is_err());
+        assert!(owner.permit(dir, None, "backup", "").is_ok());
+    }
     #[test]
     fn browser_and_native_share_one_file() {
         let tmp = tempfile::tempdir().unwrap();

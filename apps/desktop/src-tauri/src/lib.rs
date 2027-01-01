@@ -1,4 +1,5 @@
 mod access;
+mod accounts;
 mod offsite;
 pub fn prepare_backup() -> money::Result<()> {
     let root = storage::root()?;
@@ -23,15 +24,22 @@ pub mod browser;
 pub mod demo;
 #[tauri::command]
 async fn automation(app: AppHandle, input: Value) -> money::Result<Value> {
-    tauri::async_runtime::spawn_blocking(move || workspace(&app, |db| assistant::run(db, input)))
-        .await
-        .map_err(|_| "Assistant interrupted.")?
+    tauri::async_runtime::spawn_blocking(move || {
+        workspace(&app, "automation", "", |db| assistant::run(db, input))
+    })
+    .await
+    .map_err(|_| "Assistant interrupted.")?
 }
 mod license;
 mod money;
 #[tauri::command]
 async fn entitlement(app: AppHandle, input: Value) -> money::Result<Value> {
-    license::command(&data_dir(&app)?, input)
+    let owner = allowed(&app, "entitlement", input["action"].as_str().unwrap_or(""))?;
+    let mut data = license::command(&data_dir(&app)?, input)?;
+    if !owner {
+        data["token"] = Value::Null;
+    }
+    Ok(data)
 }
 mod pdf;
 mod vault;
@@ -52,25 +60,28 @@ mod sync;
 #[tauri::command]
 async fn sync_workspace(app: AppHandle, input: Value) -> money::Result<Value> {
     license::guard(&data_dir(&app)?, "sync_workspace", &input)?;
-    tauri::async_runtime::spawn_blocking(move || workspace(&app, |db| sync::run(db, input)))
-        .await
-        .map_err(|_| "Sync interrupted.")?
+    tauri::async_runtime::spawn_blocking(move || {
+        workspace(&app, "sync_workspace", "", |db| sync::run(db, input))
+    })
+    .await
+    .map_err(|_| "Sync interrupted.")?
 }
 #[tauri::command]
 async fn recovery(app: AppHandle, input: Value) -> money::Result<Value> {
+    allowed(&app, "recovery", "")?;
     license::guard(&data_dir(&app)?, "recovery", &input)?;
     tauri::async_runtime::spawn_blocking(move || {
         if input["action"] == "offsite" {
             return offsite::run(&data_dir(&app)?, input["request"].clone());
         }
-        workspace(&app, |db| recovery::run(db, input))
+        workspace(&app, "recovery", "", |db| recovery::run(db, input))
     })
     .await
     .map_err(|_| "Recovery task interrupted.")?
 }
 #[tauri::command]
 async fn backup(app: AppHandle) -> money::Result<String> {
-    tauri::async_runtime::spawn_blocking(move || workspace(&app, |db| db.backup()))
+    tauri::async_runtime::spawn_blocking(move || workspace(&app, "backup", "", |db| db.backup()))
         .await
         .map_err(|_| "Backup interrupted.")?
 }
@@ -81,12 +92,13 @@ use serde_json::Value;
 
 #[tauri::command]
 async fn ledger(app: AppHandle) -> money::Result<Value> {
-    workspace(&app, |db| db.ledger())
+    workspace(&app, "ledger", "", |db| db.ledger())
 }
 #[tauri::command]
 async fn post(app: AppHandle, request: Value) -> money::Result<String> {
     license::guard(&data_dir(&app)?, "post", &request)?;
-    workspace(&app, |db| db.post(request))
+    let action = request["action"].as_str().unwrap_or("").to_owned();
+    workspace(&app, "post", &action, |db| db.post(request))
 }
 #[tauri::command]
 fn estimate(pricing: money::Pricing) -> money::Result<money::Totals> {
@@ -100,20 +112,30 @@ use tauri::{AppHandle, Manager};
 struct DataRoot(Option<PathBuf>);
 
 // Only native code determines the data directory. Retry open after a storage failure.
+fn allowed(app: &AppHandle, command: &str, action: &str) -> money::Result<bool> {
+    if app.state::<DataRoot>().0.is_some() && !cfg!(feature = "desktop-smoke") {
+        return Ok(true);
+    }
+    app.state::<access::Session>()
+        .permit(&raw_dir(app)?, None, command, action)
+}
 fn workspace<T>(
     app: &AppHandle,
+    command: &str,
+    action: &str,
     op: impl FnOnce(&mut Database) -> money::Result<T>,
 ) -> money::Result<T> {
     let dir = data_dir(app)?;
     if app.state::<DataRoot>().0.is_some() && !cfg!(feature = "desktop-smoke") {
         op(&mut open_at(&dir)?)
     } else {
-        app.state::<access::Session>().run(&dir, op)
+        app.state::<access::Session>()
+            .checked(&dir, Some((None, command, action)), op)
     }
 }
 fn data_dir(app: &AppHandle) -> money::Result<PathBuf> {
     if app.state::<DataRoot>().0.is_none() || cfg!(feature = "desktop-smoke") {
-        app.state::<access::Session>().authorize(None)?;
+        allowed(app, "read_workspace", "")?;
     }
     raw_dir(app)
 }
@@ -135,7 +157,7 @@ fn open_at(dir: &std::path::Path) -> money::Result<Database> {
 
 #[tauri::command]
 async fn revision(app: AppHandle) -> money::Result<Value> {
-    workspace(&app, |db| db.revision())
+    workspace(&app, "revision", "", |db| db.revision())
 }
 
 #[tauri::command]
@@ -161,12 +183,12 @@ fn open_browser(app: AppHandle) -> money::Result<()> {
 
 #[tauri::command]
 async fn read_workspace(app: AppHandle) -> Result<Option<Profile>, &'static str> {
-    workspace(&app, |db| db.read())
+    workspace(&app, "read_workspace", "", |db| db.read())
 }
 
 #[tauri::command]
 async fn save_workspace(app: AppHandle, input: Save) -> Result<Profile, &'static str> {
-    workspace(&app, |db| db.save(input))
+    workspace(&app, "save_workspace", "", |db| db.save(input))
 }
 
 pub fn builder(data_root: Option<PathBuf>) -> tauri::Builder<tauri::Wry> {

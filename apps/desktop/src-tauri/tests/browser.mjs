@@ -247,7 +247,29 @@ try {
     console.log("Encrypted backup reopened.");
   }
   if (!code) {
-    console.log("Starter workflow passed");
+    const guest = "Viewer-" + crypto.randomUUID();
+    await field("username").fill("reviewer");
+    await field("ownerPassword").fill(password);
+    const accounts = page
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name: "Local accounts" }) })
+      .last();
+    await accounts.locator('[name="phrase"]').fill(guest);
+    await accounts.locator('[name="confirm"]').fill(guest);
+    await click("Create local account");
+    await page.getByText("Account saved.").waitFor({ timeout: 60000 });
+    await click("Lock workspace");
+    await page.getByRole("button", { name: "Unlock", exact: true }).waitFor();
+    await field("username").fill("reviewer");
+    await field("phrase").fill(guest);
+    await click("Unlock");
+    await page.getByText("reviewer · Viewer").waitFor({ timeout: 60000 });
+    assert.equal(await page.getByRole("link", { name: "Settings" }).count(), 0);
+    assert.equal(
+      await page.getByRole("button", { name: "New invoice" }).count(),
+      0,
+    );
+    console.log("Starter workflow and viewer login passed");
     process.exitCode = 0;
   } else {
     await page.getByRole("link", { name: "Customers", exact: true }).click();

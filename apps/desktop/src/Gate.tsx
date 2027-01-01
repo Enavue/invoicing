@@ -1,4 +1,5 @@
 import "./login.css";
+import { LocalUser, type Identity } from "./Accounts";
 import { useEffect, useState, type ReactNode } from "react";
 import { LockKeyhole } from "lucide-react";
 import { connected, invoke, setUnlockToken } from "./transport";
@@ -6,8 +7,22 @@ import { useQueryClient } from "@tanstack/react-query";
 const access = (action: string, fields: object = {}) =>
   invoke<string>("access", { input: { action, ...fields } });
 export function Gate({ children }: { children: ReactNode }) {
-  const cache = useQueryClient();
   const [mode, setMode] = useState(connected ? "checking" : "demo");
+  const cache = useQueryClient();
+  const [who, setWho] = useState<Identity>();
+  useEffect(() => {
+    if (mode !== "open") return;
+    let live = true;
+    invoke<Identity>("access", { input: { action: "identity" } })
+      .then((user) => {
+        if (live) setWho(user);
+      })
+      .catch(() => setMode("error"));
+    return () => {
+      live = false;
+    };
+  }, [mode]);
+
   const [error, fail] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -76,7 +91,13 @@ export function Gate({ children }: { children: ReactNode }) {
       window.removeEventListener("focus", activity);
     };
   }, [mode, cache]);
-  if (mode === "demo" || mode === "open") return children;
+  if (mode === "demo") return children;
+  if (mode === "open")
+    return who ? (
+      <LocalUser.Provider value={who}>{children}</LocalUser.Provider>
+    ) : (
+      <p>Opening account…</p>
+    );
   const setup = mode === "setup";
   return (
     <main className="login-shell">
@@ -99,13 +120,14 @@ export function Gate({ children }: { children: ReactNode }) {
             <p>
               {setup
                 ? "Close older versions first. Set one password for desktop and browser. Encryption starts when you confirm. Save your password securely. It cannot be reset."
-                : "Use your local workspace password. This window locks after 15 minutes of inactivity."}
+                : "Sign in as owner with the workspace password or use your local account. This window locks after 15 minutes of inactivity."}
             </p>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 const form = e.currentTarget;
                 const values = new FormData(form);
+                const username = values.get("username") ?? "owner";
                 const phrase = values.get("phrase");
                 const confirm = values.get("confirm");
                 if (setup && phrase !== confirm) {
@@ -115,7 +137,11 @@ export function Gate({ children }: { children: ReactNode }) {
                 fail("");
                 setBusy(true);
                 form.reset();
-                void access(setup ? "setup" : "login", { phrase, confirm })
+                void access(setup ? "setup" : "login", {
+                  phrase,
+                  confirm,
+                  username,
+                })
                   .then((token) => {
                     setUnlockToken(token);
                     setMode("open");
@@ -126,8 +152,20 @@ export function Gate({ children }: { children: ReactNode }) {
                   .finally(() => setBusy(false));
               }}
             >
+              {!setup && (
+                <label>
+                  Username
+                  <input
+                    name="username"
+                    defaultValue="owner"
+                    autoComplete="username"
+                    disabled={busy}
+                    required
+                  />
+                </label>
+              )}
               <label>
-                Workspace password
+                {setup ? "Workspace password" : "Password"}
                 <input
                   required
                   type="password"

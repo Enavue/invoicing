@@ -93,7 +93,9 @@
   max-width: 100%;
   min-width: 0;
 }
-.choices button.primary {
+.choices button.primary,
+.choices button.primary:hover:not(:disabled) {
+  padding: 9px 13px;
   margin: 0;
 }
 .shell input[type="color"] {

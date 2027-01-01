@@ -18,6 +18,9 @@ const INVALID: &str = "Cannot unlock backup. Check the passphrase and file.";
 const FAILED: &str = "Cannot create encrypted backup. Check storage space and permissions.";
 const LARGE: &str = "Encrypted backup limit is 64 MiB. Archive records before continuing.";
 pub(crate) fn key(input: &Value, salt: &[u8]) -> Result<aead::LessSafeKey> {
+    workspace_key(&derive(input, salt)?)
+}
+pub(crate) fn derive(input: &Value, salt: &[u8]) -> Result<[u8; 32]> {
     let phrase = input["phrase"]
         .as_str()
         .filter(|s| s.trim().chars().count() >= 12 && s.len() <= 512)
@@ -30,7 +33,10 @@ pub(crate) fn key(input: &Value, salt: &[u8]) -> Result<aead::LessSafeKey> {
         phrase.as_bytes(),
         &mut key,
     );
-    let k = aead::UnboundKey::new(&aead::AES_256_GCM, &key).map_err(|_| INVALID)?;
+    Ok(key)
+}
+pub(crate) fn workspace_key(key: &[u8]) -> Result<aead::LessSafeKey> {
+    let k = aead::UnboundKey::new(&aead::AES_256_GCM, key).map_err(|_| INVALID)?;
     Ok(aead::LessSafeKey::new(k))
 }
 

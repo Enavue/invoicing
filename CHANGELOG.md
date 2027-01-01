@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0 · Evaluation build
+
+- Sign in as owner with the existing workspace password in both Windows launchers.
+- Create local Viewer, Sales and Accountant accounts in Settings. Role changes, password resets and removal invalidate prior sessions.
+- Enforce permissions in the native host and browser API and hide unavailable actions.
+
 ## 0.10.0 · Evaluation build
 
 - Schedule encrypted workspace copies to paired drives or a linked OneDrive folder from either client.

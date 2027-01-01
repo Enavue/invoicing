@@ -35,7 +35,8 @@ const CloudPanel = lazy(async () => ({
   default: (await import("./Cloud")).CloudPanel,
 }));
 
-const pages = [
+import { Accounts, useLocal } from "./Accounts";
+const allPages = [
   ["dashboard", "Dashboard", LayoutDashboard, ""],
   [
     "customers",
@@ -80,9 +81,15 @@ const pages = [
 ] as const;
 
 export function App() {
+  const identity = useLocal();
+  const owner = identity.role === "Owner";
+  const pages = allPages.filter(
+    ([slug]) =>
+      owner || !["cloud", "license", "settings", "automation"].includes(slug),
+  );
   const { pathname } = useLocation();
   const [path, title, Icon, description] =
-    pages.find(([slug]) => "/" + slug === pathname) ?? pages[0];
+    pages.find(([slug]) => "/" + slug === pathname) ?? allPages[0];
   const navigate = useNavigate();
   const [dark, setDark] = useState(
     () => localStorage.getItem("theme") === "dark",
@@ -106,7 +113,7 @@ export function App() {
   const health = useQuery({
     queryKey: planKey,
     queryFn: loadPlan,
-    enabled: !!stamp.data && !!query.data && path !== "settings",
+    enabled: owner && !!stamp.data && !!query.data && path !== "settings",
     refetchInterval: 60000,
     retry: false,
   });
@@ -201,13 +208,15 @@ export function App() {
         </nav>
         <button
           className="account"
-          onClick={() => go("settings")}
-          title="Business settings"
+          onClick={() => go(owner ? "settings" : "dashboard")}
+          title={owner ? "Business settings" : "Dashboard"}
         >
           <Building2 size={19} />
           <span>
             {query.data?.name || "Local workspace"}
-            <em>{query.data?.currency ?? "Setup pending"}</em>
+            <em>
+              {identity.name} · {identity.role}
+            </em>
           </span>
         </button>
       </aside>
@@ -300,6 +309,11 @@ export function App() {
               discards this session.
             </p>
           )}
+          {owner &&
+            connected &&
+            path === "settings" &&
+            !!query.data &&
+            !query.data.demo && <Accounts />}
           <Suspense fallback={<p role="status">Loading page…</p>}>
             {restored ? (
               <section className="tools">
@@ -317,6 +331,8 @@ export function App() {
                   Retry
                 </button>
               </section>
+            ) : !owner && !query.data ? (
+              <p>Ask the owner to finish business setup.</p>
             ) : query.data?.demo &&
               ["cloud", "license", "settings"].includes(path) ? (
               <section className="empty">

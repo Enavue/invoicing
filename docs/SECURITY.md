@@ -1,5 +1,11 @@
 # Threat model and controls
 
+## 0.11.0 local roles
+
+Each launcher supports one active identity. The reserved owner uses the workspace password. The local accounts.sqlite3 file stores usernames, roles and versions in clear text and an authenticated encrypted copy of the workspace key per account. The password-derived wrapping key uses an independent salt. The associated data binds the username, role and version. The hosts check membership and operation permissions on requests. Changes invalidate previous grants on the next check. Already displayed data and exported files may remain visible.
+
+These controls assume trusted Windows users and binaries. Each staff credential plus access to its grant can unlock the shared data key. Revocation cannot invalidate copied files or rotate that key. Restrict filesystem access and keep backups private. Workspace backup files exclude account records. Local accounts do not convey cloud access.
+
 ## 0.10.0 offsite copies
 
 The offsite worker copies only the encrypted workspace envelope. It compares bytes after writing. Authentication of the contents requires the workspace password during restore. Backup destinations are selected from linked Windows accounts and drive markers. A drive marker identifies a volume by convention and can be copied. Use only trusted devices. OneDrive folder verification does not confirm server receipt. The worker keeps destination preferences and filenames locally and does not back up exports, settings or license files.

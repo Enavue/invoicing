@@ -31,6 +31,7 @@ type Row = {
   cells: () => ReactNode[];
   open: () => void;
 };
+import { useLocal } from "./Accounts";
 function Grid({
   title,
   button,
@@ -46,6 +47,7 @@ function Grid({
   rows: Row[];
   filters?: string[];
 }) {
+  const { role } = useLocal();
   const [search, setSearch] = useState(""),
     [filter, setFilter] = useState(""),
     [page, setPage] = useState(0);
@@ -91,12 +93,14 @@ function Grid({
             ))}
           </select>
         )}
-        {create && (
-          <button className="primary" onClick={create}>
-            <Plus size={16} />
-            {button}
-          </button>
-        )}
+        {create &&
+          role !== "Viewer" &&
+          !(role === "Sales" && button === "Record payment") && (
+            <button className="primary" onClick={create}>
+              <Plus size={16} />
+              {button}
+            </button>
+          )}
       </div>
       <div className="scroll">
         <table>
@@ -314,6 +318,7 @@ function FirstInvoice({ a: { data, go } }: { a: Actions }) {
 }
 
 export function Directory({ path, a }: { path: string; a: Actions }) {
+  const { role } = useLocal();
   const { data, profile, go } = a;
   if (path === "customers") {
     const balances = customerBalances(data.documents);
@@ -396,20 +401,26 @@ export function Directory({ path, a }: { path: string; a: Actions }) {
       <>
         <div className="summary home">
           <h2>{profile.name}</h2>
-          <button onClick={() => go({ type: "customer" })}>Add customer</button>
-          <button onClick={() => go({ type: "draft", kind: "Quotation" })}>
-            New quotation
-          </button>
-          <button
-            className="primary"
-            onClick={() => go({ type: "draft", kind: "Invoice" })}
-          >
-            <Plus size={16} />
-            New invoice
-          </button>
+          {role !== "Viewer" && (
+            <>
+              <button onClick={() => go({ type: "customer" })}>
+                Add customer
+              </button>
+              <button onClick={() => go({ type: "draft", kind: "Quotation" })}>
+                New quotation
+              </button>
+              <button
+                className="primary"
+                onClick={() => go({ type: "draft", kind: "Invoice" })}
+              >
+                <Plus size={16} />
+                New invoice
+              </button>
+            </>
+          )}
         </div>
-        <FirstInvoice a={a} />
-        <ReminderNotice a={a} />
+        {role !== "Viewer" && <FirstInvoice a={a} />}
+        {role === "Owner" && <ReminderNotice a={a} />}
         <Insights a={a} />
         <Documents a={a} rows={data.documents} />
       </>
@@ -426,6 +437,7 @@ export function Directory({ path, a }: { path: string; a: Actions }) {
 }
 
 export function RecordEditor({ a, view }: { a: Actions; view: View }) {
+  const { role } = useLocal();
   const { data, profile, go, save, busy } = a;
   const isItem = view.type === "item",
     customer = data.customers.find((c) => c.id === view.id),
@@ -442,118 +454,124 @@ export function RecordEditor({ a, view }: { a: Actions; view: View }) {
   return (
     <>
       <section className="panel">
-        <form
-          onChange={a.dirty}
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = new FormData(e.currentTarget);
-            const get = (k: string) => String(form.get(k) ?? "").trim();
-            const details = Object.fromEntries(
-              Object.keys(d).map((k) => [k, get(k)]),
-            );
-            const duplicate =
-              !isItem &&
-              data.customers.some(
-                (c) =>
-                  c.id !== view.id &&
-                  (c.name.toLowerCase() === get("name").toLowerCase() ||
-                    (!!details.email &&
-                      c.details.email.toLowerCase() ===
-                        details.email.toLowerCase()) ||
-                    (!!details.phone && c.details.phone === details.phone)),
-              );
-            if (
-              duplicate &&
-              !confirm(
-                "A customer has the same name or contact details. Save anyway?",
-              )
-            ) {
-              setError("Review the matching customer before saving.");
-              return;
-            }
-            save(
-              isItem ? "Item" : "Customer",
-              {
-                id: view.id ?? "",
-                name: get("name"),
-                sku: get("sku"),
-                details,
-                archived: form.has("archived"),
-              },
-              () => list,
-            );
-          }}
+        {role === "Viewer" && <button onClick={() => go(list)}>Back</button>}
+        <fieldset
+          disabled={role === "Viewer"}
+          style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
         >
-          <div className="toolbar">
-            <button type="button" onClick={() => go(list)}>
-              <ArrowLeft size={16} />
-              Back
-            </button>
-            <h2>
-              {record ? "Edit" : "New"} {isItem ? "item" : "customer"}
-            </h2>
-            <button className="primary" disabled={busy}>
-              Save {isItem ? "item" : "customer"}
-            </button>
-          </div>
-          <div className="fields">
-            <label>
-              Name
-              <input
-                name="name"
-                required
-                maxLength={150}
-                defaultValue={record?.name}
-              />
-            </label>
-            {isItem && (
+          <form
+            onChange={a.dirty}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = new FormData(e.currentTarget);
+              const get = (k: string) => String(form.get(k) ?? "").trim();
+              const details = Object.fromEntries(
+                Object.keys(d).map((k) => [k, get(k)]),
+              );
+              const duplicate =
+                !isItem &&
+                data.customers.some(
+                  (c) =>
+                    c.id !== view.id &&
+                    (c.name.toLowerCase() === get("name").toLowerCase() ||
+                      (!!details.email &&
+                        c.details.email.toLowerCase() ===
+                          details.email.toLowerCase()) ||
+                      (!!details.phone && c.details.phone === details.phone)),
+                );
+              if (
+                duplicate &&
+                !confirm(
+                  "A customer has the same name or contact details. Save anyway?",
+                )
+              ) {
+                setError("Review the matching customer before saving.");
+                return;
+              }
+              save(
+                isItem ? "Item" : "Customer",
+                {
+                  id: view.id ?? "",
+                  name: get("name"),
+                  sku: get("sku"),
+                  details,
+                  archived: form.has("archived"),
+                },
+                () => list,
+              );
+            }}
+          >
+            <div className="toolbar">
+              <button type="button" onClick={() => go(list)}>
+                <ArrowLeft size={16} />
+                Back
+              </button>
+              <h2>
+                {record ? "Edit" : "New"} {isItem ? "item" : "customer"}
+              </h2>
+              <button className="primary" disabled={busy}>
+                Save {isItem ? "item" : "customer"}
+              </button>
+            </div>
+            <div className="fields">
               <label>
-                SKU / reference
-                <input name="sku" defaultValue={item?.sku} />
+                Name
+                <input
+                  name="name"
+                  required
+                  maxLength={150}
+                  defaultValue={record?.name}
+                />
               </label>
-            )}
-            {Object.entries(d).map(([k, v]) => (
-              <label key={k}>
-                {(
-                  {
-                    taxId: "Tax registration number",
-                    billing: "Billing address",
-                    shipping: "Shipping address",
-                    tax: "Default tax %",
-                    price: "Unit price",
-                    kind: "Type",
-                  } as Record<string, string>
-                )[k] ?? k[0]!.toUpperCase() + k.slice(1)}
-                {k === "kind" ? (
-                  <select name={k} defaultValue={v}>
-                    <option>Service</option>
-                    <option>Product</option>
-                  </select>
-                ) : ["billing", "shipping", "notes", "description"].includes(
-                    k,
-                  ) ? (
-                  <textarea name={k} defaultValue={v} />
-                ) : (
-                  <input
-                    name={k}
-                    required={["unit", "price", "tax"].includes(k)}
-                    type={k === "email" ? "email" : "text"}
-                    defaultValue={v}
-                  />
-                )}
+              {isItem && (
+                <label>
+                  SKU / reference
+                  <input name="sku" defaultValue={item?.sku} />
+                </label>
+              )}
+              {Object.entries(d).map(([k, v]) => (
+                <label key={k}>
+                  {(
+                    {
+                      taxId: "Tax registration number",
+                      billing: "Billing address",
+                      shipping: "Shipping address",
+                      tax: "Default tax %",
+                      price: "Unit price",
+                      kind: "Type",
+                    } as Record<string, string>
+                  )[k] ?? k[0]!.toUpperCase() + k.slice(1)}
+                  {k === "kind" ? (
+                    <select name={k} defaultValue={v}>
+                      <option>Service</option>
+                      <option>Product</option>
+                    </select>
+                  ) : ["billing", "shipping", "notes", "description"].includes(
+                      k,
+                    ) ? (
+                    <textarea name={k} defaultValue={v} />
+                  ) : (
+                    <input
+                      name={k}
+                      required={["unit", "price", "tax"].includes(k)}
+                      type={k === "email" ? "email" : "text"}
+                      defaultValue={v}
+                    />
+                  )}
+                </label>
+              ))}
+              <label className="tick">
+                <input
+                  type="checkbox"
+                  name="archived"
+                  defaultChecked={!!record?.archived}
+                />
+                {isItem ? "Inactive" : "Archived"}
               </label>
-            ))}
-            <label className="tick">
-              <input
-                type="checkbox"
-                name="archived"
-                defaultChecked={!!record?.archived}
-              />
-              {isItem ? "Inactive" : "Archived"}
-            </label>
-          </div>
-          {error && <small role="alert">{error}</small>}
-        </form>
+            </div>
+            {error && <small role="alert">{error}</small>}
+          </form>
+        </fieldset>
       </section>
       {customer && (
         <>
@@ -561,7 +579,7 @@ export function RecordEditor({ a, view }: { a: Actions; view: View }) {
             <strong>
               Outstanding · {money(sum(docs, balance), profile.currency)}
             </strong>
-            {!customer.archived && (
+            {role !== "Viewer" && !customer.archived && (
               <button
                 className="primary"
                 onClick={() =>

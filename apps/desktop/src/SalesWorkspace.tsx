@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { invoke } from "./transport";
+import { useLocal } from "./Accounts";
 import { Transfer } from "./Transfer";
 import { Directory, RecordEditor } from "./Directory";
 import { Editor } from "./Draft";
@@ -21,6 +22,7 @@ export function Sales({
   onDirty: (b: boolean) => void;
   stamp?: { version: number; today: string };
 }) {
+  const { role } = useLocal();
   const cache = useQueryClient();
   const key = ["ledger", profile.id, profile.revision];
   const query = useQuery({
@@ -73,6 +75,13 @@ export function Sales({
     busy,
     dirty: () => edit(true),
     go: (v) => {
+      if (
+        (role === "Viewer" && v.type === "draft") ||
+        ((role === "Viewer" || role === "Sales") && v.type === "pay")
+      ) {
+        setError("Your local role does not allow this action.");
+        return;
+      }
       if (!busy && (!edited || confirm("Discard unsaved changes?"))) move(v);
     },
     save: async (action, values, then) => {
@@ -113,9 +122,13 @@ export function Sales({
       )}
       {view.type === "list" ? (
         <>
-          {(path === "customers" || path === "products") && (
-            <Transfer kind={path === "customers" ? "Customer" : "Item"} a={a} />
-          )}
+          {(role === "Owner" || role === "Accountant") &&
+            (path === "customers" || path === "products") && (
+              <Transfer
+                kind={path === "customers" ? "Customer" : "Item"}
+                a={a}
+              />
+            )}
           <Directory path={path} a={a} />
         </>
       ) : view.type === "item" || view.type === "customer" ? (

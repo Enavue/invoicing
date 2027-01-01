@@ -301,7 +301,10 @@ function Paper({
 }
 
 import { usePlan } from "./License";
+import { useLocal } from "./Accounts";
 export function Preview({ a, view }: { a: Actions; view: View }) {
+  const { role } = useLocal();
+  const finance = role === "Owner" || role === "Accountant";
   const { data, go, save, busy } = a;
   const p =
     view.type === "receipt"
@@ -358,7 +361,7 @@ export function Preview({ a, view }: { a: Actions; view: View }) {
           <ArrowLeft size={16} />
           {p ? "Invoice" : "Back"}
         </button>
-        {!p && (
+        {!p && role !== "Viewer" && (
           <>
             {stage === "Draft" && (
               <>
@@ -390,7 +393,7 @@ export function Preview({ a, view }: { a: Actions; view: View }) {
                 "Convert to invoice",
                 "Create a linked invoice draft?",
               )}
-            {balance(d) > 0 && (
+            {finance && balance(d) > 0 && (
               <button
                 className="primary"
                 onClick={() => go({ type: "pay", id: k })}
@@ -484,7 +487,7 @@ export function Preview({ a, view }: { a: Actions; view: View }) {
       {!p && invoice && (
         <Payments a={a} rows={data.payments.filter((x) => x.document === k)} />
       )}
-      {(p ? !p.reversed : stage === "Issued" && !d.collected) && (
+      {finance && (p ? !p.reversed : stage === "Issued" && !d.collected) && (
         <div className="toolbar">
           {!correct ? (
             <button className="danger" onClick={() => setCorrect(true)}>

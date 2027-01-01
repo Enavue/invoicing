@@ -1,13 +1,26 @@
-# Using Enavue Invoicing 0.10.0
+# Using Enavue Invoicing 0.11.0
 
 See [plans, device activation and offline access](LICENSING.md) for feature availability. Starter is the default.
 
 See [Cloud sync](CLOUD.md) for registration, membership, uploads and conflict review.
 
+## Local accounts
+
+After business setup, sign in as **owner** and open **Settings → Local accounts**. Choose a username, a role and a unique password. Confirm the owner password when creating an account or changing its password or role. Give the user only their own credentials. Lock the workspace and enter the new username and password to switch users.
+
+| Role | Allowed actions |
+| --- | --- |
+| Viewer | View all records, print and export |
+| Sales | Viewer actions plus customers, items, estimates and invoice creation and issue |
+| Accountant | Sales actions plus payments, reversals, voids and imports where licensed |
+| Owner | All actions including settings, accounts, backups, automation, licensing and sync |
+
+To change a role or reset a password, edit the account and set a new password. Remove an account to revoke access. Both launchers check for account changes on subsequent requests. Local accounts stay on this computer and are separate from cloud membership. Keep the owner password for recovery and recreate staff accounts on a fresh installation. Only grant access to people you trust with the entire workspace. Anyone with access to local files can copy them.
+
 ## Workspace login
 
-1. Close older desktop versions and browser consoles. Keep a verified backup stored separately. Open **one** 0.10.0 launcher. The temporary demo uses disposable sample data and skips sign-in.
-2. Enter and confirm a unique workspace password of at least 12 characters. Save it in a password manager. Select **Encrypt and open**. A supported existing workspace gets an encrypted recovery copy in the local backups folder before replacement. Until setup finishes, your original database remains unencrypted.
+1. Close older desktop versions and browser consoles. Keep a verified backup stored separately. Open **one** 0.11.0 launcher. The temporary demo uses disposable sample data and skips sign-in.
+2. If already encrypted, sign in as **owner** with your current workspace password. For an unencrypted workspace, enter and confirm a unique workspace password of at least 12 characters. Save it in a password manager. Select **Encrypt and open**. A supported existing workspace gets an encrypted recovery copy in the local backups folder before replacement. Until setup finishes, your original database remains unencrypted.
 3. Open the other launcher and use the same password. A local password is independent of cloud authentication. It cannot be reset by email. Anyone with the password and a copy of the database can access it.
 4. Save changes and select **Lock** in each window before leaving. Each launcher locks independently after 15 minutes without interaction. Unsaved edits can be lost. Browser refresh requires unlocking again. Close the browser console to end its session.
 
@@ -56,7 +69,7 @@ Each launch creates a different temporary folder. The app discards the folder af
 
 ## Open the same business in both windows
 
-Double-click Enavue Browser 0.10.0.exe or choose Open browser in the desktop app. Keep the console open while working. The launcher picks a fresh local address each time. Reopen the launcher if the session ends. Avoid bookmarking or sharing session links. Port 1420 is a development preview.
+Double-click Enavue Browser 0.11.0.exe or choose Open browser in the desktop app. Keep the console open while working. The launcher picks a fresh local address each time. Reopen the launcher if the session ends. Avoid bookmarking or sharing session links. Port 1420 is a development preview.
 
 With default storage both windows use %LOCALAPPDATA%\com.enavue.invoicing\workspace.sqlite3 on this PC. Visible windows check for changes every four seconds and on focus. While editing, finish or cancel your changes to refresh. If another window saved first, review its changes before reapplying your edit. After a lost connection, check existing records before repeating a payment.
 

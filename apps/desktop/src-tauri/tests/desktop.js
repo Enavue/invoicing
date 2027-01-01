@@ -284,6 +284,21 @@ window.addEventListener("DOMContentLoaded", async () => {
         500,
       );
     }
+    if (!window.createProfile) {
+      find('nav a[href*="settings"]').click();
+      await fill('[name="username"]', "desktopuser");
+      await fill('[name="role"]', "Accountant");
+      const pw = "desktop-" + crypto.randomUUID();
+      await fill('[name="phrase"]', pw);
+      await fill('[name="confirm"]', pw);
+      await fill('[name="ownerPassword"]', "synthetic-test-workspace");
+      await click("Create local account");
+      await until(
+        () => document.body.innerText.includes("desktopuser · Accountant"),
+        "local account",
+        500,
+      );
+    }
     document.title = "smoke-ok";
   } catch (error) {
     document.title = "smoke-error " + error.message;
